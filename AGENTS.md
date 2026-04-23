@@ -1,5 +1,9 @@
 # 项目上下文
 
+## 项目概述
+
+日语文本清洗工具 — 网页端应用，支持将未清洗的日语 TXT 文本进行自动化清洗，包括 Unicode 正规化、全角半角转换、空白规范化、标点统一等多种清洗规则。
+
 ### 版本技术栈
 
 - **Framework**: Next.js 16 (App Router)
@@ -13,23 +17,53 @@
 ```
 ├── public/                 # 静态资源
 ├── scripts/                # 构建与启动脚本
-│   ├── build.sh            # 构建脚本
-│   ├── dev.sh              # 开发环境启动脚本
-│   ├── prepare.sh          # 预处理脚本
-│   └── start.sh            # 生产环境启动脚本
 ├── src/
-│   ├── app/                # 页面路由与布局
-│   ├── components/ui/      # Shadcn UI 组件库
-│   ├── hooks/              # 自定义 Hooks
-│   ├── lib/                # 工具库
-│   │   └── utils.ts        # 通用工具函数 (cn)
-│   └── server.ts           # 自定义服务端入口
-├── next.config.ts          # Next.js 配置
-├── package.json            # 项目依赖管理
-└── tsconfig.json           # TypeScript 配置
+│   ├── app/
+│   │   ├── api/clean/      # 清洗 API 路由
+│   │   │   └── route.ts    # POST /api/clean 接口
+│   │   ├── layout.tsx      # 根布局
+│   │   ├── page.tsx        # 主页面（清洗工具 UI）
+│   │   └── globals.css     # 全局样式
+│   ├── components/ui/      # shadcn/ui 组件库
+│   ├── hooks/
+│   │   ├── use-japanese-cleaner.ts  # 清洗逻辑 Hook
+│   │   └── use-mobile.ts
+│   └── lib/
+│       ├── japanese-cleaner.ts  # 核心清洗引擎
+│       └── utils.ts
+├── next.config.ts
+├── package.json
+└── tsconfig.json
 ```
 
-- 项目文件（如 app 目录、pages 目录、components 等）默认初始化到 `src/` 目录下。
+## 核心模块
+
+### `src/lib/japanese-cleaner.ts` — 清洗引擎
+
+- `cleanJapaneseText(input, options)` → `CleanResult`
+- 支持的清洗规则：Unicode 正规化、全角半角转换、半角片假名→全角、引号/括号/标点规范化、空白与换行规范化、控制字符/零宽字符移除、HTML 标签移除、长音符号统一
+- 引号规范化使用状态机，自动匹配 ASCII `"` 为 `「」` 配对
+
+### `src/app/api/clean/route.ts` — API 路由
+
+- `POST /api/clean` — 接受 `{ text, options? }` 返回 `{ success, data: { cleaned, stats } }`
+- `GET /api/clean` — 返回 API 说明与默认选项
+
+### `src/hooks/use-japanese-cleaner.ts` — 前端 Hook
+
+- 封装输入/输出状态、清洗选项、API 调用、文件上传、复制/下载等操作
+
+### `src/app/page.tsx` — 主页面
+
+- 左右分栏布局：左侧输入输出区域，右侧清洗选项面板
+- 功能：文本粘贴、TXT 文件上传（拖放支持）、清洗选项配置（4 个分组共 15 项）、快速预设（标准/深度/轻量）、清洗统计、一键复制/下载
+
+## 构建与测试命令
+
+- `pnpm dev` — 启动开发服务（端口 5000）
+- `pnpm build` — 构建生产版本
+- `pnpm lint` — ESLint 检查
+- `pnpm ts-check` — TypeScript 类型检查
 
 ## 包管理规范
 
