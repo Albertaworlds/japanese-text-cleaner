@@ -139,6 +139,24 @@ const OPTION_GROUPS: { title: string; icon: string; options: OptionDef[] }[] = [
         description: '统一标点符号为日文规范形式',
         type: 'switch',
       },
+      {
+        key: 'removeBracketContent',
+        label: '删除非日文括号内容',
+        description: '删除【】、《》、[]、{}等括号及其内容（保留「」『』）',
+        type: 'switch',
+      },
+    ],
+  },
+  {
+    title: '句子格式',
+    icon: '📋',
+    options: [
+      {
+        key: 'sentencePerLine',
+        label: '单句成行',
+        description: '在每个句末标点（。？！…）后换行，每句顶格不缩进',
+        type: 'switch',
+      },
     ],
   },
   {
@@ -176,7 +194,10 @@ const SAMPLE_TEXT = `ｺｿｺｿと　歩く　小径の　奥に　　古い�
 　　『日本の　春は　いつでも　心を　和ませてくれる』
 
 　　遠くから　聞こえる　鐘の　音が　---　夕暮れを　告げる。
-　　(c) 2024　写真集「春の　訪れ」`;
+　　(c) 2024　写真集「春の　訪れ」
+　　【注：この文章はフィクションです】
+　　[ルビ: こそこそ]と歩く小道の奥に。
+　　《参考資料：日本の四季》古い神社がある。`;
 
 export default function HomePage() {
   const cleaner = useJapaneseCleaner();
@@ -632,6 +653,8 @@ export default function HomePage() {
                     cleaner.setOption('normalizePunctuation', true);
                     cleaner.setOption('removeHtmlTags', false);
                     cleaner.setOption('normalizeLongVowels', false);
+                    cleaner.setOption('removeBracketContent', false);
+                    cleaner.setOption('sentencePerLine', false);
                   }}
                 >
                   标准清洗（推荐）
@@ -656,9 +679,37 @@ export default function HomePage() {
                     cleaner.setOption('normalizePunctuation', true);
                     cleaner.setOption('removeHtmlTags', true);
                     cleaner.setOption('normalizeLongVowels', true);
+                    cleaner.setOption('removeBracketContent', true);
+                    cleaner.setOption('sentencePerLine', false);
                   }}
                 >
-                  深度清洗（移除所有空行+HTML+长音统一）
+                  深度清洗（删除括号内容+移除空行+HTML+长音统一）
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-start text-xs"
+                  onClick={() => {
+                    cleaner.setOption('unicodeNormalize', 'NFKC');
+                    cleaner.setOption('fullWidthToHalfWidth', true);
+                    cleaner.setOption('halfWidthKatakanaToFull', true);
+                    cleaner.setOption('collapseSpaces', true);
+                    cleaner.setOption('normalizeLineBreaks', true);
+                    cleaner.setOption('removeControlChars', true);
+                    cleaner.setOption('removeZeroWidthChars', true);
+                    cleaner.setOption('trimLines', true);
+                    cleaner.setOption('removeExtraBlankLines', false);
+                    cleaner.setOption('removeAllBlankLines', true);
+                    cleaner.setOption('normalizeQuotes', true);
+                    cleaner.setOption('normalizeBrackets', true);
+                    cleaner.setOption('normalizePunctuation', true);
+                    cleaner.setOption('removeHtmlTags', false);
+                    cleaner.setOption('normalizeLongVowels', false);
+                    cleaner.setOption('removeBracketContent', true);
+                    cleaner.setOption('sentencePerLine', true);
+                  }}
+                >
+                  文本重组（删除括号内容+单句成行+移除空行）
                 </Button>
                 <Button
                   variant="outline"
@@ -680,6 +731,8 @@ export default function HomePage() {
                     cleaner.setOption('normalizePunctuation', false);
                     cleaner.setOption('removeHtmlTags', false);
                     cleaner.setOption('normalizeLongVowels', false);
+                    cleaner.setOption('removeBracketContent', false);
+                    cleaner.setOption('sentencePerLine', false);
                   }}
                 >
                   轻量清洗（仅清理空白和控制字符）

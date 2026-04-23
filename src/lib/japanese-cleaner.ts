@@ -34,6 +34,10 @@ export interface CleanOptions {
   normalizePunctuation: boolean;
   /** 统一长音符号（ー） */
   normalizeLongVowels: boolean;
+  /** 删除非日文常用括号及其内容（[]、【】、〈〉、《》、{}等） */
+  removeBracketContent: boolean;
+  /** 单句成行：在句末标点后换行，每句顶格不缩进 */
+  sentencePerLine: boolean;
 }
 
 export const DEFAULT_OPTIONS: CleanOptions = {
@@ -52,6 +56,8 @@ export const DEFAULT_OPTIONS: CleanOptions = {
   removeHtmlTags: false,
   normalizePunctuation: true,
   normalizeLongVowels: false,
+  removeBracketContent: false,
+  sentencePerLine: false,
 };
 
 export interface CleanResult {
@@ -130,6 +136,41 @@ const BRACKET_PAIR_MAP: [string, string][] = [
   ['<', '〈'],  ['>', '〉'],
 ];
 
+/**
+ * 需要删除内容的括号对定义（日文正文不常用的括号）
+ * 注意：「」和『』是日文常用引号，绝对不在此列表中
+ * 每项为 [开括号, 闭括号]
+ */
+const BRACKETS_TO_REMOVE_CONTENT: [string, string][] = [
+  ['\u3010', '\u3011'], // 【 】 龟甲括号
+  ['\uFF3B', '\uFF3D'], // ［ ］ 全角方括号
+  ['[', ']'],            // 半角方括号
+  ['\u3008', '\u3009'], // 〈 〉 单角括号
+  ['\u300A', '\u300B'], // 《 》 双角括号
+  ['\u3014', '\u3015'], // 〔 〕 龟甲括号(细)
+  ['\u3016', '\u3017'], // 〖 〗 白龟甲括号
+  ['\u3018', '\u3019'], // 〘 〙 白方括号(细)
+  ['\u301A', '\u301B'], // 〚 〛 白方括号(粗)
+  ['{', '}'],            // 半角花括号
+  ['\uFF5B', '\uFF5D'], // ｛ ｝ 全角花括号
+  ['\u27E6', '\u27E7'], // ⟦ ⟧ 数学白方括号
+  ['\u27E8', '\u27E9'], // ⟨ ⟩ 数学角括号
+];
+
+/**
+ * 日语句末标点，用于"单句成行"断句
+ * 包括：句号、问号、感叹号及其全角/半角变体
+ */
+const SENTENCE_END_MARKS = new Set([
+  '\u3002', // 。
+  '\uFF1F', // ？
+  '\uFF01', // ！
+  '?',      // 半角问号
+  '!',      // 半角感叹号
+  '\u2026', // … 省略号
+  '\u30FB', // ・ 中点（有时作为段落分隔）
+]);
+
 /** 标点规范化映射 */
 const PUNCTUATION_MAP: Record<string, string> = {
   '，': '、',
@@ -202,6 +243,202 @@ function toFullWidthKatakana(text: string): string {
     }
   }
   return result.join('');
+}
+
+/**
+ * 删除指定括号对及其包含的内容
+ * 支持嵌套括号：遇到开括号压栈，遇到闭括号弹栈，当栈清空时跳过整段内容
+ * 注意：「」和『』不在此函数处理范围内，不会误删日文引号内容
+ */
+function removeBracketContentFromText(
+  text: string,
+  bracketPairs: [string, string][]
+): string {
+  // 构建开括号→闭括号的映射
+  const openToClose = new Map<string, string>();
+  for (const [open, close] of bracketPairs) {
+    openToClose.set(open, close);
+  }
+  const allCloseBrackets = new Set(bracketPairs.map(([, c]) => c));
+
+  const result: string[] = [];
+  const chars = [...text];
+  let i = 0;
+
+  while (i < chars.length) {
+    const ch = chars[i];
+    const closeBracket = openToClose.get(ch);
+
+    if (closeBracket) {
+      // 找到开括号，跳过其内容及闭括号
+      let depth = 1;
+      i++; // 跳过开括号
+      while (i < chars.length && depth > 0) {
+        if (chars[i] === ch) {
+          depth++; // 同类开括号嵌套
+        } else if (chars[i] === closeBracket) {
+          depth--; // 匹配闭括号
+        }
+        i++;
+      }
+      // 此时 i 已跳过整个括号内容（含闭括号）
+      // 跳过括号后紧跟的空白（如空格），避免留下多余空格
+      while (i < chars.length && (chars[i] === ' ' || chars[i] === '\u3000')) {
+        i++;
+      }
+      continue;
+    }
+
+    // 如果闭括号单独出现（无匹配开括号），也删除
+    if (allCloseBrackets.has(ch)) {
+      i++;
+      continue;
+    }
+
+    result.push(ch);
+    i++;
+  }
+
+  return result.join('');
+}
+
+/**
+ * 单句成行格式化
+ * 在日语句末标点（。？！…）后换行，每句顶格不缩进
+ * 处理逻辑：
+ * 1. 识别句末标点后的换行时机（需跳过引号闭合等后置标点）
+ * 2. 将原文中已有的换行也纳入考虑
+ * 3. 去除每行首尾空白确保顶格
+ */
+function sentencePerLineFormat(text: string): string {
+  // 先将全文合并为连续文本（保留段落间的空行标记）
+  const lines = text.split('\n');
+  const paragraphs: string[] = [];
+  let currentParagraph = '';
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed === '') {
+      // 空行视为段落分隔
+      if (currentParagraph) {
+        paragraphs.push(currentParagraph);
+        currentParagraph = '';
+      }
+      paragraphs.push(''); // 保留段落分隔标记
+    } else {
+      currentParagraph += (currentParagraph ? '' : '') + trimmed;
+    }
+  }
+  if (currentParagraph) {
+    paragraphs.push(currentParagraph);
+  }
+
+  // 对每个段落进行断句
+  const result: string[] = [];
+  for (const para of paragraphs) {
+    if (para === '') {
+      // 保留一个空行作为段落分隔
+      result.push('');
+      continue;
+    }
+
+    const sentences = splitIntoSentences(para);
+    result.push(...sentences);
+  }
+
+  // 重新组合，去除每行首尾空白，清理多余空行
+  return result
+    .map(line => line.trim())
+    .filter((line, idx, arr) => {
+      // 最多保留一个连续空行
+      if (line === '' && idx > 0 && arr[idx - 1] === '') return false;
+      return true;
+    })
+    .join('\n');
+}
+
+/**
+ * 将一段文本按日语句末标点拆分为句子列表
+ * 断句规则：
+ * 1. 在句末标点后断行
+ * 2. 如果句末标点紧跟着闭引号（」』），在闭引号后断行
+ * 3. 如果闭引号后紧跟的是新句子的开头（非逗号、非顿号等），也在闭引号后断行
+ *    这处理了日文中「言葉」のように引号闭合后すぐに次の文が続くパターン
+ */
+function splitIntoSentences(text: string): string[] {
+  const sentences: string[] = [];
+  let current = '';
+  const chars = [...text];
+
+  // 闭引号集合
+  const closeQuoteSet = new Set(['\u300D', '\u300F']); // 」 』
+  // 开引号集合
+  const openQuoteSet = new Set(['\u300C', '\u300E']); // 「 『
+  // 不应断行的字符（逗号、顿号等句子内部分隔符）
+  const noBreakAfter = new Set(['\u3001', '\u3002', '\uFF0C', ',']); // 、 。 ， ,
+
+  let i = 0;
+  while (i < chars.length) {
+    const ch = chars[i];
+    current += ch;
+
+    if (SENTENCE_END_MARKS.has(ch)) {
+      // 句末标点：检查后面是否紧跟更多句末标点或闭引号
+      let lookAhead = i + 1;
+      // 跳过连续的句末标点（如「……」或「！！？」）
+      while (lookAhead < chars.length && SENTENCE_END_MARKS.has(chars[lookAhead])) {
+        current += chars[lookAhead];
+        lookAhead++;
+      }
+      // 跳过紧跟的闭引号
+      while (lookAhead < chars.length && closeQuoteSet.has(chars[lookAhead])) {
+        current += chars[lookAhead];
+        lookAhead++;
+      }
+
+      // 如果后面还有内容，在此断行
+      if (lookAhead < chars.length) {
+        // 跳过断点后的空白
+        while (lookAhead < chars.length && (chars[lookAhead] === ' ' || chars[lookAhead] === '\u3000')) {
+          lookAhead++;
+        }
+        sentences.push(current);
+        current = '';
+        i = lookAhead;
+        continue;
+      }
+    } else if (closeQuoteSet.has(ch)) {
+      // 闭引号后（前面没有句末标点的情况）
+      // 检查闭引号后是否紧跟新句子的开头
+      let lookAhead = i + 1;
+      // 跳过空白
+      while (lookAhead < chars.length && (chars[lookAhead] === ' ' || chars[lookAhead] === '\u3000')) {
+        lookAhead++;
+      }
+
+      if (lookAhead < chars.length) {
+        const nextCh = chars[lookAhead];
+        // 如果下一个字符不是句子内部分隔符（如逗号），则断行
+        // 但如果是开引号，也不断行（可能是对话连续）
+        if (!noBreakAfter.has(nextCh) && !openQuoteSet.has(nextCh) && !closeQuoteSet.has(nextCh)) {
+          // 闭引号后紧跟正文，在此断行
+          sentences.push(current);
+          current = '';
+          i = lookAhead;
+          continue;
+        }
+      }
+    }
+
+    i++;
+  }
+
+  // 添加最后一个未闭合的句子
+  if (current.trim()) {
+    sentences.push(current);
+  }
+
+  return sentences;
 }
 
 /**
@@ -345,6 +582,22 @@ export function cleanJapaneseText(
     // 将各种长音符号统一为「ー」
     text = text.replace(/[﹣−‑—–─ㅡー￣¯﹉﹊]/g, 'ー');
     if (text !== before) appliedRules.push('统一长音符号');
+  }
+
+  // 15. 删除非日文常用括号及其内容
+  // 必须在规范化括号之后执行，此时半角括号已转为全角
+  if (opts.removeBracketContent) {
+    const before = text;
+    text = removeBracketContentFromText(text, BRACKETS_TO_REMOVE_CONTENT);
+    if (text !== before) appliedRules.push('删除非日文括号内容');
+  }
+
+  // 16. 单句成行：在句末标点后换行，每句顶格不缩进
+  // 放在所有文本规范化之后、最终空行处理之前
+  if (opts.sentencePerLine) {
+    const before = text;
+    text = sentencePerLineFormat(text);
+    if (text !== before) appliedRules.push('单句成行');
   }
 
   return {
