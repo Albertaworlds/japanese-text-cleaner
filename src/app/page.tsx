@@ -115,6 +115,12 @@ const OPTION_GROUPS: { title: string; icon: string; options: OptionDef[] }[] = [
         description: '删除文本中的所有空行',
         type: 'switch',
       },
+      {
+        key: 'sentencePerLine',
+        label: '单句成行',
+        description: '在每个句末标点（。？！…）后换行，每句顶格不缩进',
+        type: 'switch',
+      },
     ],
   },
   {
@@ -145,16 +151,10 @@ const OPTION_GROUPS: { title: string; icon: string; options: OptionDef[] }[] = [
         description: '删除【】、《》、[]、{}等括号及其内容（保留「」『』）',
         type: 'switch',
       },
-    ],
-  },
-  {
-    title: '句子格式',
-    icon: '📋',
-    options: [
       {
-        key: 'sentencePerLine',
-        label: '单句成行',
-        description: '在每个句末标点（。？！…）后换行，每句顶格不缩进',
+        key: 'removeSeparatorBlocks',
+        label: '删除分隔线块',
+        description: '删除由连续横线（———）围起来的备注/注释块',
         type: 'switch',
       },
     ],
@@ -197,6 +197,13 @@ const SAMPLE_TEXT = `ｺｿｺｿと　歩く　小径の　奥に　　古い�
 　　(c) 2024　写真集「春の　訪れ」
 　　【注：この文章はフィクションです】
 　　[ルビ: こそこそ]と歩く小道の奥に。
+———————————————————
+
+：ルビ（例）私は|：ルビの付く文字列の始まりを特定する記号
+先生一人|麦藁帽を：入力者注 主に外字の説明や傍点の位置の指定
+（数字は、JIS X 0213の面区点番号、または底本のページと行数）
+（例）※
+———————————————————
 　　《参考資料：日本の四季》古い神社がある。`;
 
 export default function HomePage() {
@@ -648,13 +655,14 @@ export default function HomePage() {
                     cleaner.setOption('trimLines', true);
                     cleaner.setOption('removeExtraBlankLines', true);
                     cleaner.setOption('removeAllBlankLines', false);
+                    cleaner.setOption('sentencePerLine', false);
                     cleaner.setOption('normalizeQuotes', true);
                     cleaner.setOption('normalizeBrackets', true);
                     cleaner.setOption('normalizePunctuation', true);
+                    cleaner.setOption('removeBracketContent', false);
+                    cleaner.setOption('removeSeparatorBlocks', false);
                     cleaner.setOption('removeHtmlTags', false);
                     cleaner.setOption('normalizeLongVowels', false);
-                    cleaner.setOption('removeBracketContent', false);
-                    cleaner.setOption('sentencePerLine', false);
                   }}
                 >
                   标准清洗（推荐）
@@ -674,42 +682,17 @@ export default function HomePage() {
                     cleaner.setOption('trimLines', true);
                     cleaner.setOption('removeExtraBlankLines', false);
                     cleaner.setOption('removeAllBlankLines', true);
+                    cleaner.setOption('sentencePerLine', true);
                     cleaner.setOption('normalizeQuotes', true);
                     cleaner.setOption('normalizeBrackets', true);
                     cleaner.setOption('normalizePunctuation', true);
+                    cleaner.setOption('removeBracketContent', true);
+                    cleaner.setOption('removeSeparatorBlocks', true);
                     cleaner.setOption('removeHtmlTags', true);
                     cleaner.setOption('normalizeLongVowels', true);
-                    cleaner.setOption('removeBracketContent', true);
-                    cleaner.setOption('sentencePerLine', false);
                   }}
                 >
-                  深度清洗（删除括号内容+移除空行+HTML+长音统一）
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-start text-xs"
-                  onClick={() => {
-                    cleaner.setOption('unicodeNormalize', 'NFKC');
-                    cleaner.setOption('fullWidthToHalfWidth', true);
-                    cleaner.setOption('halfWidthKatakanaToFull', true);
-                    cleaner.setOption('collapseSpaces', true);
-                    cleaner.setOption('normalizeLineBreaks', true);
-                    cleaner.setOption('removeControlChars', true);
-                    cleaner.setOption('removeZeroWidthChars', true);
-                    cleaner.setOption('trimLines', true);
-                    cleaner.setOption('removeExtraBlankLines', false);
-                    cleaner.setOption('removeAllBlankLines', true);
-                    cleaner.setOption('normalizeQuotes', true);
-                    cleaner.setOption('normalizeBrackets', true);
-                    cleaner.setOption('normalizePunctuation', true);
-                    cleaner.setOption('removeHtmlTags', false);
-                    cleaner.setOption('normalizeLongVowels', false);
-                    cleaner.setOption('removeBracketContent', true);
-                    cleaner.setOption('sentencePerLine', true);
-                  }}
-                >
-                  文本重组（删除括号内容+单句成行+移除空行）
+                  深度清洗（全部规则开启）
                 </Button>
                 <Button
                   variant="outline"
@@ -726,13 +709,14 @@ export default function HomePage() {
                     cleaner.setOption('trimLines', true);
                     cleaner.setOption('removeExtraBlankLines', true);
                     cleaner.setOption('removeAllBlankLines', false);
+                    cleaner.setOption('sentencePerLine', false);
                     cleaner.setOption('normalizeQuotes', false);
                     cleaner.setOption('normalizeBrackets', false);
                     cleaner.setOption('normalizePunctuation', false);
+                    cleaner.setOption('removeBracketContent', false);
+                    cleaner.setOption('removeSeparatorBlocks', false);
                     cleaner.setOption('removeHtmlTags', false);
                     cleaner.setOption('normalizeLongVowels', false);
-                    cleaner.setOption('removeBracketContent', false);
-                    cleaner.setOption('sentencePerLine', false);
                   }}
                 >
                   轻量清洗（仅清理空白和控制字符）

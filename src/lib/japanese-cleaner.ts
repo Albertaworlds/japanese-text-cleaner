@@ -38,6 +38,8 @@ export interface CleanOptions {
   removeBracketContent: boolean;
   /** 单句成行：在句末标点后换行，每句顶格不缩进 */
   sentencePerLine: boolean;
+  /** 删除分隔线块：删除由连续横线（———）围起来的备注/注释块 */
+  removeSeparatorBlocks: boolean;
 }
 
 export const DEFAULT_OPTIONS: CleanOptions = {
@@ -58,6 +60,7 @@ export const DEFAULT_OPTIONS: CleanOptions = {
   normalizeLongVowels: false,
   removeBracketContent: false,
   sentencePerLine: false,
+  removeSeparatorBlocks: false,
 };
 
 export interface CleanResult {
@@ -362,8 +365,7 @@ function sentencePerLineFormat(text: string): string {
  * 断句规则：
  * 1. 在句末标点后断行
  * 2. 如果句末标点紧跟着闭引号（」』），在闭引号后断行
- * 3. 如果闭引号后紧跟的是新句子的开头（非逗号、非顿号等），也在闭引号后断行
- *    这处理了日文中「言葉」のように引号闭合后すぐに次の文が続くパターン
+ * 3. 闭引号后如果没有句末标点，不断行（如「先生」といいたくなる 是一个完整句子）
  */
 function splitIntoSentences(text: string): string[] {
   const sentences: string[] = [];
@@ -372,10 +374,6 @@ function splitIntoSentences(text: string): string[] {
 
   // 闭引号集合
   const closeQuoteSet = new Set(['\u300D', '\u300F']); // 」 』
-  // 开引号集合
-  const openQuoteSet = new Set(['\u300C', '\u300E']); // 「 『
-  // 不应断行的字符（逗号、顿号等句子内部分隔符）
-  const noBreakAfter = new Set(['\u3001', '\u3002', '\uFF0C', ',']); // 、 。 ， ,
 
   let i = 0;
   while (i < chars.length) {
@@ -406,27 +404,6 @@ function splitIntoSentences(text: string): string[] {
         current = '';
         i = lookAhead;
         continue;
-      }
-    } else if (closeQuoteSet.has(ch)) {
-      // 闭引号后（前面没有句末标点的情况）
-      // 检查闭引号后是否紧跟新句子的开头
-      let lookAhead = i + 1;
-      // 跳过空白
-      while (lookAhead < chars.length && (chars[lookAhead] === ' ' || chars[lookAhead] === '\u3000')) {
-        lookAhead++;
-      }
-
-      if (lookAhead < chars.length) {
-        const nextCh = chars[lookAhead];
-        // 如果下一个字符不是句子内部分隔符（如逗号），则断行
-        // 但如果是开引号，也不断行（可能是对话连续）
-        if (!noBreakAfter.has(nextCh) && !openQuoteSet.has(nextCh) && !closeQuoteSet.has(nextCh)) {
-          // 闭引号后紧跟正文，在此断行
-          sentences.push(current);
-          current = '';
-          i = lookAhead;
-          continue;
-        }
       }
     }
 
@@ -592,7 +569,15 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('删除非日文括号内容');
   }
 
-  // 16. 单句成行：在句末标点后换行，每句顶格不缩进
+  // 16. 删除分隔线块：删除由连续横线围起来的备注/注释块
+  // 必须在统一长音符号之前执行，因为长音符号规则会把横线统一为「ー」
+  if (opts.removeSeparatorBlocks) {
+    const before = text;
+    text = removeSeparatorBlockContent(text);
+    if (text !== before) appliedRules.push('删除分隔线块');
+  }
+
+  // 17. 单句成行：在句末标点后换行，每句顶格不缩进
   // 放在所有文本规范化之后、最终空行处理之前
   if (opts.sentencePerLine) {
     const before = text;
@@ -609,4 +594,49 @@ export function cleanJapaneseText(
       appliedRules,
     },
   };
+}
+
+/**
+ * 删除分隔线块
+ * 识别由连续横线（3个以上 —、─、- 等）围起来的备注/注释块并整体删除
+ * 分隔线块定义：一条分隔线到下一条分隔线之间的所有内容（含两条分隔线本身）
+ * 如果只有一条分隔线且后面紧跟内容，则删除分隔线及其到下一条分隔线或文本末尾的内容
+ */
+function removeSeparatorBlockContent(text: string): string {
+  // 匹配连续3个及以上的各类横线字符（全角/半角破折号、连字符等）
+  const separatorLineRegex = /^[ \t]*[—–─－\-﹣−‑~～﹉﹊￣¯]{3,}[ \t]*$/gm;
+
+  const lines = text.split('\n');
+  const result: string[] = [];
+  let inBlock = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    if (separatorLineRegex.test(line)) {
+      if (inBlock) {
+        // 遇到第二条分隔线，闭合分隔线块，跳过此行
+        inBlock = false;
+      } else {
+        // 遇到第一条分隔线，进入分隔线块
+        inBlock = true;
+      }
+      continue; // 分隔线本身始终跳过
+    }
+
+    if (inBlock) {
+      // 在分隔线块内，跳过所有内容
+      continue;
+    }
+
+    result.push(line);
+  }
+
+  // 清理结果中可能出现的连续多余空行
+  let output = result.join('\n');
+  output = output.replace(/\n{3,}/g, '\n\n');
+  // 清理首尾空白
+  output = output.replace(/^\n+/, '').replace(/\n+$/, '');
+
+  return output;
 }
