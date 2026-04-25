@@ -138,6 +138,7 @@ function ParticleBackground() {
 
     let w = 0;
     let h = 0;
+    let running = true;
 
     const resize = () => {
       w = canvas.width = window.innerWidth;
@@ -147,7 +148,7 @@ function ParticleBackground() {
 
     const initParticles = () => {
       const count = Math.min(80, Math.floor((w * h) / 15000));
-      particlesRef.current = Array.from({ length: count }, (_, i) => {
+      particlesRef.current = Array.from({ length: count }, () => {
         const x = Math.random() * w;
         const y = Math.random() * h;
         return {
@@ -175,18 +176,16 @@ function ParticleBackground() {
     window.addEventListener('mouseleave', handleMouseLeave);
 
     const draw = () => {
+      if (!running) return;
       ctx.clearRect(0, 0, w, h);
       const mx = mouseRef.current.x;
       const my = mouseRef.current.y;
       const particles = particlesRef.current;
 
-      // Update & draw particles
       for (const p of particles) {
-        // Drift
         p.x += p.vx;
         p.y += p.vy;
 
-        // Mouse repulsion
         const dx = p.x - mx;
         const dy = p.y - my;
         const dist = Math.sqrt(dx * dx + dy * dy);
@@ -197,24 +196,20 @@ function ParticleBackground() {
           p.y += (dy / dist) * force;
         }
 
-        // Soft return to base position
         p.x += (p.baseX - p.x) * 0.01;
         p.y += (p.baseY - p.y) * 0.01;
 
-        // Wrap around
         if (p.x < -10) p.x = w + 10;
         if (p.x > w + 10) p.x = -10;
         if (p.y < -10) p.y = h + 10;
         if (p.y > h + 10) p.y = -10;
 
-        // Draw
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(100, 116, 180, ${p.alpha})`;
         ctx.fill();
       }
 
-      // Draw connections
       ctx.strokeStyle = 'rgba(100, 116, 180, 0.06)';
       ctx.lineWidth = 0.5;
       for (let i = 0; i < particles.length; i++) {
@@ -239,6 +234,7 @@ function ParticleBackground() {
     draw();
 
     return () => {
+      running = false;
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseleave', handleMouseLeave);
@@ -257,33 +253,54 @@ function ParticleBackground() {
 
 /* ─── Scroll Reveal Hook ─── */
 function useScrollReveal() {
+  const observedRef = useRef(false);
+
   useEffect(() => {
+    if (observedRef.current) return;
+    observedRef.current = true;
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
           }
         });
       },
       { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
     );
 
-    const items = document.querySelectorAll('.reveal-item');
-    items.forEach((el) => observer.observe(el));
+    const scan = () => {
+      const items = document.querySelectorAll('.reveal-item:not(.is-visible)');
+      items.forEach((el) => observer.observe(el));
+    };
 
-    return () => observer.disconnect();
+    scan();
+    const intervalId = setInterval(scan, 500);
+
+    return () => {
+      clearInterval(intervalId);
+      observer.disconnect();
+    };
   }, []);
 }
 
 /* ─── Landing Page ─── */
 function LandingPage({ onEnter }: { onEnter: () => void }) {
   const [leaving, setLeaving] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleEnter = useCallback(() => {
     setLeaving(true);
-    setTimeout(onEnter, 500);
+    timerRef.current = setTimeout(onEnter, 500);
   }, [onEnter]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   return (
     <div
@@ -842,6 +859,22 @@ function CleanerPage() {
 /* ─── 主入口 ─── */
 export default function HomePage() {
   const [entered, setEntered] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    if (sessionStorage.getItem('jp-cleaner-entered') === '1') {
+      setEntered(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (entered) {
+      sessionStorage.setItem('jp-cleaner-entered', '1');
+    }
+  }, [entered]);
+
+  if (!mounted) return null;
 
   return (
     <>
