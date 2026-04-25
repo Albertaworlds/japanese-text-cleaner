@@ -23,7 +23,7 @@ export default function RootLayout({
   const isDev = process.env.COZE_PROJECT_ENV === 'DEV';
 
   return (
-    <html lang="zh-CN">
+    <html lang="ja" className="dark">
       <body className={`antialiased`}>
         {isDev && <Inspector />}
         {children}

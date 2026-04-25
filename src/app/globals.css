@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* ─── Liquid Glass Theme ─── */
+/* ─── Cyber-Pixel Theme ─── */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -34,93 +34,111 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
-  --font-sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
-  --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-  --shadow-2xs: 0 1px 2px rgba(0,0,0,0.03);
-  --shadow-xs: 0 2px 4px rgba(0,0,0,0.04);
-  --shadow-sm: 0 2px 8px rgba(0,0,0,0.06);
-  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
-  --shadow-lg: 0 8px 32px rgba(0,0,0,0.1);
-  --shadow-xl: 0 16px 48px rgba(0,0,0,0.12);
-  --shadow-2xl: 0 24px 64px rgba(0,0,0,0.14);
+  --color-cyber-cyan: var(--cyber-cyan);
+  --color-cyber-pink: var(--cyber-pink);
+  --color-cyber-green: var(--cyber-green);
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 10px;
+  --radius-4xl: 12px;
+  --font-sans:
+    'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', 'Meiryo',
+    'PingFang SC', 'Microsoft YaHei', ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  --shadow-2xs: 0 0 4px 0px hsl(180 100% 50% / 0.06);
+  --shadow-xs: 0 0 6px 0px hsl(180 100% 50% / 0.08);
+  --shadow-sm: 0 0 8px 0px hsl(180 100% 50% / 0.1), 0 0 2px 0px hsl(180 100% 50% / 0.15);
+  --shadow-md: 0 0 12px 0px hsl(180 100% 50% / 0.12), 0 0 4px 0px hsl(180 100% 50% / 0.18);
+  --shadow-lg: 0 0 20px 0px hsl(180 100% 50% / 0.15), 0 0 8px 0px hsl(180 100% 50% / 0.2);
+  --shadow-xl: 0 0 30px 0px hsl(180 100% 50% / 0.18), 0 0 12px 0px hsl(180 100% 50% / 0.25);
+  --shadow-2xl: 0 0 40px 0px hsl(180 100% 50% / 0.22);
   --animate-reveal-up: reveal-up 0.6s ease-out both;
   --animate-fade-in: fade-in 0.5s ease-out both;
   --animate-scale-in: scale-in 0.3s ease-out both;
   --animate-slide-up: slide-up 0.4s ease-out both;
+  --animate-glow-pulse: glow-pulse 2s ease-in-out infinite;
+  --animate-scan-line: scan-line 4s linear infinite;
 }
 
 :root {
-  --background: #f5f5f7;
-  --foreground: #1d1d1f;
-  --card: rgba(255, 255, 255, 0.6);
-  --card-foreground: #1d1d1f;
-  --popover: rgba(255, 255, 255, 0.8);
-  --popover-foreground: #1d1d1f;
-  --primary: #3a3a3c;
-  --primary-foreground: #ffffff;
-  --secondary: #e5e5ea;
-  --secondary-foreground: #3a3a3c;
-  --muted: #f0f0f2;
-  --muted-foreground: #8e8e93;
-  --accent: #e8e8ed;
-  --accent-foreground: #3a3a3c;
-  --destructive: #ff3b30;
-  --border: rgba(0, 0, 0, 0.08);
-  --input: rgba(0, 0, 0, 0.06);
-  --ring: #8e8e93;
-  --chart-1: #636366;
-  --chart-2: #aeaeb2;
-  --chart-3: #48484a;
-  --chart-4: #8e8e93;
-  --chart-5: #636366;
-  --radius: 14px;
-  --sidebar: rgba(255, 255, 255, 0.6);
-  --sidebar-foreground: #1d1d1f;
-  --sidebar-primary: #3a3a3c;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8e8ed;
-  --sidebar-accent-foreground: #3a3a3c;
-  --sidebar-border: rgba(0, 0, 0, 0.08);
-  --sidebar-ring: #8e8e93;
+  --background: oklch(0.08 0.01 260);
+  --foreground: oklch(0.92 0.01 200);
+  --card: oklch(0.12 0.01 260);
+  --card-foreground: oklch(0.92 0.01 200);
+  --popover: oklch(0.12 0.01 260);
+  --popover-foreground: oklch(0.92 0.01 200);
+  --primary: oklch(0.78 0.15 195);
+  --primary-foreground: oklch(0.08 0.01 260);
+  --secondary: oklch(0.18 0.01 260);
+  --secondary-foreground: oklch(0.88 0.01 200);
+  --muted: oklch(0.16 0.01 260);
+  --muted-foreground: oklch(0.6 0.02 200);
+  --accent: oklch(0.18 0.01 260);
+  --accent-foreground: oklch(0.88 0.01 200);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.25 0.02 200 / 60%);
+  --input: oklch(0.2 0.01 260);
+  --ring: oklch(0.78 0.15 195);
+  --chart-1: oklch(0.78 0.15 195);
+  --chart-2: oklch(0.7 0.2 330);
+  --chart-3: oklch(0.72 0.18 155);
+  --chart-4: oklch(0.65 0.2 260);
+  --chart-5: oklch(0.6 0.15 30);
+  --radius: 4px;
+  --cyber-cyan: oklch(0.78 0.15 195);
+  --cyber-pink: oklch(0.7 0.2 330);
+  --cyber-green: oklch(0.72 0.18 155);
+  --sidebar: oklch(0.12 0.01 260);
+  --sidebar-foreground: oklch(0.92 0.01 200);
+  --sidebar-primary: oklch(0.78 0.15 195);
+  --sidebar-primary-foreground: oklch(0.08 0.01 260);
+  --sidebar-accent: oklch(0.18 0.01 260);
+  --sidebar-accent-foreground: oklch(0.92 0.01 200);
+  --sidebar-border: oklch(0.25 0.02 200 / 60%);
+  --sidebar-ring: oklch(0.78 0.15 195);
 }
 
 .dark {
-  --background: #f5f5f7;
-  --foreground: #1d1d1f;
-  --card: rgba(255, 255, 255, 0.6);
-  --card-foreground: #1d1d1f;
-  --popover: rgba(255, 255, 255, 0.8);
-  --popover-foreground: #1d1d1f;
-  --primary: #3a3a3c;
-  --primary-foreground: #ffffff;
-  --secondary: #e5e5ea;
-  --secondary-foreground: #3a3a3c;
-  --muted: #f0f0f2;
-  --muted-foreground: #8e8e93;
-  --accent: #e8e8ed;
-  --accent-foreground: #3a3a3c;
-  --destructive: #ff3b30;
-  --border: rgba(0, 0, 0, 0.08);
-  --input: rgba(0, 0, 0, 0.06);
-  --ring: #8e8e93;
-  --chart-1: #636366;
-  --chart-2: #aeaeb2;
-  --chart-3: #48484a;
-  --chart-4: #8e8e93;
-  --chart-5: #636366;
-  --sidebar: rgba(255, 255, 255, 0.6);
-  --sidebar-foreground: #1d1d1f;
-  --sidebar-primary: #3a3a3c;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8e8ed;
-  --sidebar-accent-foreground: #3a3a3c;
-  --sidebar-border: rgba(0, 0, 0, 0.08);
-  --sidebar-ring: #8e8e93;
+  --background: oklch(0.08 0.01 260);
+  --foreground: oklch(0.92 0.01 200);
+  --card: oklch(0.12 0.01 260);
+  --card-foreground: oklch(0.92 0.01 200);
+  --popover: oklch(0.12 0.01 260);
+  --popover-foreground: oklch(0.92 0.01 200);
+  --primary: oklch(0.78 0.15 195);
+  --primary-foreground: oklch(0.08 0.01 260);
+  --secondary: oklch(0.18 0.01 260);
+  --secondary-foreground: oklch(0.88 0.01 200);
+  --muted: oklch(0.16 0.01 260);
+  --muted-foreground: oklch(0.6 0.02 200);
+  --accent: oklch(0.18 0.01 260);
+  --accent-foreground: oklch(0.88 0.01 200);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.25 0.02 200 / 60%);
+  --input: oklch(0.2 0.01 260);
+  --ring: oklch(0.78 0.15 195);
+  --chart-1: oklch(0.78 0.15 195);
+  --chart-2: oklch(0.7 0.2 330);
+  --chart-3: oklch(0.72 0.18 155);
+  --chart-4: oklch(0.65 0.2 260);
+  --chart-5: oklch(0.6 0.15 30);
+  --cyber-cyan: oklch(0.78 0.15 195);
+  --cyber-pink: oklch(0.7 0.2 330);
+  --cyber-green: oklch(0.72 0.18 155);
+  --sidebar: oklch(0.12 0.01 260);
+  --sidebar-foreground: oklch(0.92 0.01 200);
+  --sidebar-primary: oklch(0.78 0.15 195);
+  --sidebar-primary-foreground: oklch(0.08 0.01 260);
+  --sidebar-accent: oklch(0.18 0.01 260);
+  --sidebar-accent-foreground: oklch(0.92 0.01 200);
+  --sidebar-border: oklch(0.25 0.02 200 / 60%);
+  --sidebar-ring: oklch(0.78 0.15 195);
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -130,91 +148,29 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans;
     overflow-x: hidden;
   }
 }
 
-/* ─── Liquid Glass Scrollbar ─── */
+/* ─── Cyber Scrollbar ─── */
 ::-webkit-scrollbar {
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: oklch(0.1 0.01 260);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12);
-  border-radius: 3px;
+  background: oklch(0.3 0.05 200);
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.2);
-}
-
-/* ─── Glass Card ─── */
-.glass-card {
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.04), 0 0 1px rgba(0, 0, 0, 0.08);
-  border-radius: 16px;
-  transition: box-shadow 0.3s ease, border-color 0.3s ease;
-}
-.glass-card:hover {
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07), 0 0 1px rgba(0, 0, 0, 0.1);
-  border-color: rgba(255, 255, 255, 0.85);
-}
-
-/* ─── Glass Input Area ─── */
-.glass-input {
-  background: rgba(255, 255, 255, 0.45);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 12px;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
-}
-.glass-input:focus-within {
-  border-color: rgba(0, 0, 0, 0.12);
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.03);
-}
-
-/* ─── Liquid Button ─── */
-.btn-liquid {
-  transition: all 0.2s ease;
-  border-radius: 12px;
-}
-.btn-liquid:active {
-  transform: scale(0.97);
-  transition-duration: 0.1s;
-}
-
-/* ─── Option Scroll Area ─── */
-.option-group-scrollable {
-  max-height: 420px;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-/* ─── Reveal Animation ─── */
-.reveal-item {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
-}
-.reveal-item.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* ─── Page Enter ─── */
-.page-enter {
-  animation: page-enter 0.5s ease-out both;
+  background: oklch(0.45 0.1 195);
 }
 
 /* ─── Animations ─── */
 @keyframes reveal-up {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -224,7 +180,7 @@
 }
 
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.97); }
+  from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
 }
 
@@ -233,7 +189,130 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes page-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+@keyframes scan-line {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+
+@keyframes flicker {
+  0%, 97%, 100% { opacity: 1; }
+  98% { opacity: 0.85; }
+  99% { opacity: 0.92; }
+}
+
+@keyframes border-glow {
+  0%, 100% { border-color: oklch(0.3 0.06 195 / 50%); }
+  50% { border-color: oklch(0.5 0.12 195 / 70%); }
+}
+
+.reveal-item {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+.reveal-item.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ─── Cyber Button Effects ─── */
+.btn-cyber {
+  position: relative;
+  transition: transform 0.1s ease, box-shadow 0.2s ease;
+  animation: flicker 8s linear infinite;
+}
+
+.btn-cyber:active {
+  transform: scale(0.96);
+}
+
+.btn-cyber::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, oklch(0.78 0.15 195 / 10%), oklch(0.7 0.2 330 / 5%));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.btn-cyber:hover::after {
+  opacity: 1;
+}
+
+/* ─── Cyber Card ─── */
+.cyber-card {
+  position: relative;
+  background: oklch(0.11 0.01 260);
+  border: 1px solid oklch(0.25 0.04 200 / 40%);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.cyber-card:hover {
+  border-color: oklch(0.4 0.08 195 / 50%);
+  box-shadow: 0 0 15px oklch(0.78 0.15 195 / 8%), inset 0 0 20px oklch(0.78 0.15 195 / 3%);
+}
+
+/* ─── Pixel Border Accent ─── */
+.pixel-border-top {
+  position: relative;
+}
+
+.pixel-border-top::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    oklch(0.78 0.15 195 / 60%) 0px,
+    oklch(0.78 0.15 195 / 60%) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+/* ─── Scan Line Overlay ─── */
+.scan-overlay::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    oklch(0.78 0.15 195 / 1.5%) 2px,
+    oklch(0.78 0.15 195 / 1.5%) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── Page Transitions ─── */
+.page-enter {
+  animation: fade-in 0.6s ease-out both;
+}
+
+/* ─── Option group compact style ─── */
+.option-group-scrollable {
+  max-height: 420px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.option-group-scrollable::-webkit-scrollbar {
+  width: 3px;
+}
+
+.option-group-scrollable::-webkit-scrollbar-thumb {
+  background: oklch(0.35 0.06 200);
+  border-radius: 2px;
 }
