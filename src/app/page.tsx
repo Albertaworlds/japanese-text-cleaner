@@ -8,7 +8,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -36,7 +35,7 @@ import {
   Zap,
   Shield,
   Feather,
-  Terminal,
+  Eraser,
 } from 'lucide-react';
 
 /* ─── 清洗选项定义 ─── */
@@ -121,11 +120,15 @@ const SAMPLE_TEXT = `ｺｿｺｿと　歩く　小径の　奥に　　古い�
 ———————————————————
 　　《参考資料：日本の四季》古い神社がある。`;
 
-/* ─── Wave Background Component ─── */
-function WaveBackground() {
+/* ─── Particle Background (Landing Page Only) ─── */
+function ParticleBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouseRef = useRef({ x: 0, y: 0 });
+  const mouseRef = useRef({ x: -1000, y: -1000 });
   const frameRef = useRef(0);
+  const particlesRef = useRef<Array<{
+    x: number; y: number; vx: number; vy: number;
+    baseX: number; baseY: number; size: number; alpha: number;
+  }>>([]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -135,85 +138,100 @@ function WaveBackground() {
 
     let w = 0;
     let h = 0;
-    let time = 0;
 
     const resize = () => {
       w = canvas.width = window.innerWidth;
       h = canvas.height = window.innerHeight;
+      initParticles();
     };
+
+    const initParticles = () => {
+      const count = Math.min(80, Math.floor((w * h) / 15000));
+      particlesRef.current = Array.from({ length: count }, (_, i) => {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        return {
+          x, y,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3,
+          baseX: x,
+          baseY: y,
+          size: 1.5 + Math.random() * 1.5,
+          alpha: 0.15 + Math.random() * 0.25,
+        };
+      });
+    };
+
     resize();
     window.addEventListener('resize', resize);
 
     const handleMouseMove = (e: MouseEvent) => {
       mouseRef.current = { x: e.clientX, y: e.clientY };
     };
+    const handleMouseLeave = () => {
+      mouseRef.current = { x: -1000, y: -1000 };
+    };
     window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseleave', handleMouseLeave);
 
     const draw = () => {
-      time += 0.008;
       ctx.clearRect(0, 0, w, h);
-
       const mx = mouseRef.current.x;
       const my = mouseRef.current.y;
+      const particles = particlesRef.current;
 
-      // Draw multiple wave layers
-      const layers = [
-        { amp: 30, freq: 0.008, speed: 1.0, yOff: 0.25, color: 'rgba(0, 240, 255, 0.04)' },
-        { amp: 25, freq: 0.01, speed: 0.8, yOff: 0.35, color: 'rgba(0, 240, 255, 0.06)' },
-        { amp: 35, freq: 0.006, speed: 1.2, yOff: 0.5, color: 'rgba(0, 240, 255, 0.05)' },
-        { amp: 20, freq: 0.012, speed: 0.6, yOff: 0.65, color: 'rgba(0, 240, 255, 0.04)' },
-        { amp: 28, freq: 0.009, speed: 1.4, yOff: 0.78, color: 'rgba(0, 240, 255, 0.03)' },
-      ];
+      // Update & draw particles
+      for (const p of particles) {
+        // Drift
+        p.x += p.vx;
+        p.y += p.vy;
 
-      for (const layer of layers) {
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w; x += 3) {
-          const distToMouse = Math.abs(x - mx);
-          const mouseInfluence = Math.max(0, 1 - distToMouse / 300) * 40;
-          const distToMouseY = Math.abs(layer.yOff * h - my);
-          const mouseYInfluence = Math.max(0, 1 - distToMouseY / 200) * 20;
-
-          const y =
-            layer.yOff * h +
-            Math.sin(x * layer.freq + time * layer.speed) * layer.amp +
-            Math.sin(x * layer.freq * 1.5 + time * layer.speed * 0.7) * layer.amp * 0.5 +
-            mouseInfluence * Math.sin(time * 2 + x * 0.02) -
-            mouseYInfluence;
-          ctx.lineTo(x, y);
+        // Mouse repulsion
+        const dx = p.x - mx;
+        const dy = p.y - my;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const maxDist = 150;
+        if (dist < maxDist && dist > 0) {
+          const force = (1 - dist / maxDist) * 2;
+          p.x += (dx / dist) * force;
+          p.y += (dy / dist) * force;
         }
-        ctx.lineTo(w, h);
-        ctx.closePath();
-        ctx.fillStyle = layer.color;
+
+        // Soft return to base position
+        p.x += (p.baseX - p.x) * 0.01;
+        p.y += (p.baseY - p.y) * 0.01;
+
+        // Wrap around
+        if (p.x < -10) p.x = w + 10;
+        if (p.x > w + 10) p.x = -10;
+        if (p.y < -10) p.y = h + 10;
+        if (p.y > h + 10) p.y = -10;
+
+        // Draw
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(100, 116, 180, ${p.alpha})`;
         ctx.fill();
       }
 
-      // Grid lines (subtle pixel grid)
-      ctx.strokeStyle = 'rgba(0, 240, 255, 0.025)';
+      // Draw connections
+      ctx.strokeStyle = 'rgba(100, 116, 180, 0.06)';
       ctx.lineWidth = 0.5;
-      const gridSize = 60;
-      for (let x = 0; x < w; x += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
-        ctx.stroke();
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            ctx.globalAlpha = (1 - dist / 120) * 0.4;
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
       }
-      for (let y = 0; y < h; y += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-      }
-
-      // Floating particles
-      for (let i = 0; i < 30; i++) {
-        const px = ((i * 137.5 + time * 20) % w);
-        const py = ((i * 97.3 + Math.sin(time + i) * 30 + h * (i / 30)) % h);
-        const size = 1 + Math.sin(time + i * 0.5) * 0.5;
-        const alpha = 0.15 + Math.sin(time * 0.5 + i) * 0.1;
-        ctx.fillStyle = `rgba(0, 240, 255, ${alpha})`;
-        ctx.fillRect(Math.floor(px), Math.floor(py), Math.ceil(size), Math.ceil(size));
-      }
+      ctx.globalAlpha = 1;
 
       frameRef.current = requestAnimationFrame(draw);
     };
@@ -223,6 +241,7 @@ function WaveBackground() {
     return () => {
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseleave', handleMouseLeave);
       cancelAnimationFrame(frameRef.current);
     };
   }, []);
@@ -263,37 +282,28 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
 
   const handleEnter = useCallback(() => {
     setLeaving(true);
-    setTimeout(onEnter, 600);
+    setTimeout(onEnter, 500);
   }, [onEnter]);
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center transition-all duration-600 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center transition-all duration-500 ${
         leaving ? 'opacity-0 scale-105' : 'opacity-100 scale-100'
       }`}
-      style={{ background: 'oklch(0.06 0.01 260)' }}
+      style={{ background: 'oklch(0.97 0.005 255)' }}
     >
-      <div className="flex flex-col items-center gap-10 relative z-10 px-6">
-        {/* Decorative bracket */}
-        <div className="text-cyber-cyan/20 text-6xl sm:text-7xl font-mono leading-none tracking-tighter select-none animate-fade-in">
-          {'//>'}
-        </div>
-
+      <ParticleBackground />
+      <div className="flex flex-col items-center gap-8 relative z-10 px-6">
         {/* Title */}
-        <div className="flex flex-col items-center gap-5 animate-fade-in">
-          <h1
-            className="text-4xl sm:text-5xl md:text-6xl font-semibold tracking-wider text-foreground"
-            style={{
-              textShadow: '0 0 30px oklch(0.78 0.15 195 / 30%), 0 0 60px oklch(0.78 0.15 195 / 15%)',
-            }}
-          >
+        <div className="flex flex-col items-center gap-4 animate-fade-in">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-foreground">
             日语文本清洗工具
           </h1>
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-sm sm:text-base text-muted-foreground tracking-widest">
+          <div className="flex flex-col items-center gap-1.5">
+            <p className="text-base sm:text-lg text-muted-foreground">
               一键清洗你的文本
             </p>
-            <p className="text-xs sm:text-sm text-muted-foreground/50 font-mono tracking-wider">
+            <p className="text-sm text-muted-foreground/50 font-mono tracking-wide">
               ワンタップで日本語テキストをクリーニング
             </p>
           </div>
@@ -303,21 +313,11 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
         <Button
           size="lg"
           onClick={handleEnter}
-          className="btn-cyber mt-6 gap-3 px-10 py-6 text-base font-medium tracking-wider animate-slide-up"
-          style={{
-            background: 'oklch(0.78 0.15 195 / 15%)',
-            border: '1px solid oklch(0.78 0.15 195 / 40%)',
-            color: 'oklch(0.78 0.15 195)',
-            boxShadow: '0 0 20px oklch(0.78 0.15 195 / 15%), inset 0 0 20px oklch(0.78 0.15 195 / 5%)',
-          }}
+          className="btn-press mt-4 gap-2 px-8 py-5 text-base font-medium animate-slide-up rounded-xl"
         >
-          <Terminal className="h-5 w-5" />
-          開啟
+          开始使用
           <ArrowRight className="h-4 w-4" />
         </Button>
-
-        {/* Decorative bottom line */}
-        <div className="w-32 h-px mt-4" style={{ background: 'linear-gradient(90deg, transparent, oklch(0.78 0.15 195 / 40%), transparent)' }} />
       </div>
     </div>
   );
@@ -380,62 +380,38 @@ function CleanerPage() {
     : null;
 
   return (
-    <div className="min-h-screen relative">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header
-        className="sticky top-0 z-30 pixel-border-top"
-        style={{
-          background: 'oklch(0.08 0.01 260 / 85%)',
-          backdropFilter: 'blur(16px)',
-          borderBottom: '1px solid oklch(0.25 0.04 200 / 30%)',
-        }}
-      >
+      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div
-              className="flex h-8 w-8 items-center justify-center"
-              style={{
-                background: 'oklch(0.78 0.15 195 / 12%)',
-                border: '1px solid oklch(0.78 0.15 195 / 30%)',
-              }}
-            >
-              <Terminal className="h-4 w-4 text-primary" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+              <Eraser className="h-4 w-4 text-primary" />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-primary/40 font-mono text-xs">{'>'}</span>
-              <h1 className="text-sm font-medium tracking-wider">日语文本清洗工具</h1>
-            </div>
+            <h1 className="text-sm font-medium text-foreground">日语文本清洗工具</h1>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 relative z-10">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
           {/* 左侧：输入输出区域 */}
           <div className="space-y-4 min-w-0">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <div className="flex items-center justify-between gap-2">
-                <TabsList className="bg-muted/60 border border-border/40">
-                  <TabsTrigger value="input" className="text-xs sm:text-sm font-mono">
-                    {'>'} 入力
+                <TabsList>
+                  <TabsTrigger value="input" className="text-sm">
+                    输入
                     {cleaner.inputText && (
-                      <Badge
-                        variant="outline"
-                        className="ml-1.5 text-[10px] px-1.5 py-0 font-mono"
-                        style={{ borderColor: 'oklch(0.78 0.15 195 / 30%)', color: 'oklch(0.78 0.15 195 / 80%)' }}
-                      >
+                      <Badge variant="secondary" className="ml-1.5 text-xs px-1.5 py-0">
                         {cleaner.inputText.length.toLocaleString()}
                       </Badge>
                     )}
                   </TabsTrigger>
-                  <TabsTrigger value="output" className="text-xs sm:text-sm font-mono">
-                    {'>'} 出力
+                  <TabsTrigger value="output" className="text-sm">
+                    输出
                     {cleaner.outputText && (
-                      <Badge
-                        variant="outline"
-                        className="ml-1.5 text-[10px] px-1.5 py-0 font-mono"
-                        style={{ borderColor: 'oklch(0.72 0.18 155 / 30%)', color: 'oklch(0.72 0.18 155 / 80%)' }}
-                      >
+                      <Badge variant="secondary" className="ml-1.5 text-xs px-1.5 py-0">
                         {cleaner.outputText.length.toLocaleString()}
                       </Badge>
                     )}
@@ -447,19 +423,19 @@ function CleanerPage() {
                     size="sm"
                     onClick={loadSample}
                     disabled={cleaner.isCleaning}
-                    className="btn-cyber h-7 text-[11px] font-mono text-muted-foreground hover:text-primary"
+                    className="btn-press h-7 text-xs text-muted-foreground hover:text-foreground"
                   >
-                    SAMPLE
+                    示例
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={cleaner.isCleaning}
-                    className="btn-cyber h-7 text-[11px] font-mono text-muted-foreground hover:text-primary"
+                    className="btn-press h-7 text-xs text-muted-foreground hover:text-foreground"
                   >
                     <Upload className="mr-1 h-3 w-3" />
-                    UPLOAD
+                    上传
                   </Button>
                   <input
                     ref={fileInputRef}
@@ -477,15 +453,9 @@ function CleanerPage() {
 
               <TabsContent value="input" className="mt-3">
                 <div
-                  className={`relative transition-colors ${
-                    dragOver
-                      ? 'ring-1 ring-primary/50'
-                      : ''
+                  className={`relative rounded-lg border transition-colors ${
+                    dragOver ? 'border-primary bg-primary/5' : 'border-border bg-card'
                   }`}
-                  style={{
-                    background: 'oklch(0.09 0.01 260)',
-                    border: dragOver ? '1px solid oklch(0.78 0.15 195 / 40%)' : '1px solid oklch(0.22 0.03 200 / 40%)',
-                  }}
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
@@ -493,77 +463,65 @@ function CleanerPage() {
                   <Textarea
                     value={cleaner.inputText}
                     onChange={(e) => cleaner.setInputText(e.target.value)}
-                    placeholder="テキストを入力してください..."
-                    className="min-h-[280px] sm:min-h-[340px] resize-y border-0 bg-transparent text-sm leading-relaxed font-mono focus-visible:ring-0 focus-visible:border-0 placeholder:text-muted-foreground/30"
-                    style={{ background: 'transparent' }}
+                    placeholder="在此粘贴或输入需要清洗的日语文本..."
+                    className="min-h-[280px] sm:min-h-[340px] resize-y border-0 bg-transparent text-sm leading-relaxed focus-visible:ring-0 focus-visible:border-0 placeholder:text-muted-foreground/40"
                   />
                   {dragOver && (
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                      style={{ background: 'oklch(0.78 0.15 195 / 5%)' }}
-                    >
-                      <p className="text-sm font-mono text-primary tracking-wider">DROP FILE HERE_</p>
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-primary/5">
+                      <p className="text-sm text-primary">拖放文件到此处</p>
                     </div>
                   )}
                 </div>
                 {cleaner.inputText && (
                   <div className="mt-1.5 flex items-center justify-between">
-                    <p className="text-[11px] text-muted-foreground/50 font-mono">
-                      {cleaner.inputText.length.toLocaleString()} CHARS / {cleaner.inputText.split('\n').length.toLocaleString()} LINES
+                    <p className="text-xs text-muted-foreground/60">
+                      {cleaner.inputText.length.toLocaleString()} 字符 / {cleaner.inputText.split('\n').length.toLocaleString()} 行
                     </p>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => cleaner.setInputText('')}
-                      className="btn-cyber h-6 text-[11px] font-mono text-muted-foreground/50 hover:text-primary"
+                      className="btn-press h-6 text-xs text-muted-foreground/60 hover:text-foreground"
                     >
                       <Trash2 className="mr-1 h-3 w-3" />
-                      CLR
+                      清空
                     </Button>
                   </div>
                 )}
               </TabsContent>
 
               <TabsContent value="output" className="mt-3">
-                <div
-                  style={{
-                    background: 'oklch(0.09 0.01 260)',
-                    border: '1px solid oklch(0.25 0.04 155 / 30%)',
-                  }}
-                >
+                <div className="rounded-lg border border-border bg-card">
                   <Textarea
                     value={cleaner.outputText}
                     readOnly
-                    placeholder="出力結果がここに表示されます..."
-                    className="min-h-[280px] sm:min-h-[340px] resize-y border-0 bg-transparent text-sm leading-relaxed font-mono focus-visible:ring-0 placeholder:text-muted-foreground/30"
-                    style={{
-                      background: 'transparent',
-                      color: 'oklch(0.72 0.18 155 / 90%)',
-                    }}
+                    placeholder="清洗结果将在此处显示..."
+                    className="min-h-[280px] sm:min-h-[340px] resize-y border-0 bg-transparent text-sm leading-relaxed focus-visible:ring-0 placeholder:text-muted-foreground/40"
                   />
                 </div>
                 {cleaner.outputText && (
                   <div className="mt-1.5 flex items-center justify-between">
-                    <p className="text-[11px] text-muted-foreground/50 font-mono">
-                      {cleaner.outputText.length.toLocaleString()} CHARS / {cleaner.outputText.split('\n').length.toLocaleString()} LINES
+                    <p className="text-xs text-muted-foreground/60">
+                      {cleaner.outputText.length.toLocaleString()} 字符 / {cleaner.outputText.split('\n').length.toLocaleString()} 行
                     </p>
                     <div className="flex gap-1">
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={handleCopy}
-                        className="btn-cyber h-6 text-[11px] font-mono text-muted-foreground/50 hover:text-primary"
+                        className="btn-press h-6 text-xs text-muted-foreground/60 hover:text-foreground"
                       >
-                        {copied ? <Check className="mr-1 h-3 w-3 text-cyber-green" /> : <Copy className="mr-1 h-3 w-3" />}
-                        {copied ? 'COPIED' : 'COPY'}
+                        {copied ? <Check className="mr-1 h-3 w-3 text-primary" /> : <Copy className="mr-1 h-3 w-3" />}
+                        {copied ? '已复制' : '复制'}
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={cleaner.downloadResult}
-                        className="btn-cyber h-6 text-[11px] font-mono text-muted-foreground/50 hover:text-primary"
+                        className="btn-press h-6 text-xs text-muted-foreground/60 hover:text-foreground"
                       >
                         <Download className="mr-1 h-3 w-3" />
-                        DL
+                        下载
                       </Button>
                     </div>
                   </div>
@@ -577,55 +535,49 @@ function CleanerPage() {
                 onClick={handleClean}
                 disabled={cleaner.isCleaning || !cleaner.inputText.trim()}
                 size="default"
-                className="btn-cyber gap-2 px-6 font-mono text-sm tracking-wider"
-                style={{
-                  background: 'oklch(0.78 0.15 195 / 15%)',
-                  border: '1px solid oklch(0.78 0.15 195 / 40%)',
-                  color: 'oklch(0.78 0.15 195)',
-                  boxShadow: '0 0 15px oklch(0.78 0.15 195 / 12%)',
-                }}
+                className="btn-press gap-2 px-6 text-sm font-medium rounded-lg"
               >
                 {cleaner.isCleaning ? (
                   <>
                     <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    処理中...
+                    处理中...
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" />
-                    実行
+                    开始清洗
                   </>
                 )}
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="default"
                 onClick={cleaner.clearAll}
                 disabled={cleaner.isCleaning}
-                className="btn-cyber gap-1.5 text-muted-foreground/60 hover:text-foreground font-mono text-xs"
+                className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                CLR ALL
+                全部清空
               </Button>
               {cleaner.outputText && (
                 <>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="default"
                     onClick={handleCopy}
-                    className="btn-cyber gap-1.5 text-muted-foreground/60 hover:text-foreground font-mono text-xs"
+                    className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
                   >
-                    {copied ? <Check className="h-3.5 w-3.5 text-cyber-green" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? 'COPIED' : 'COPY'}
+                    {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied ? '已复制' : '复制结果'}
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="default"
                     onClick={cleaner.downloadResult}
-                    className="btn-cyber gap-1.5 text-muted-foreground/60 hover:text-foreground font-mono text-xs"
+                    className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    DOWNLOAD
+                    下载文件
                   </Button>
                 </>
               )}
@@ -633,11 +585,7 @@ function CleanerPage() {
 
             {/* 错误提示 */}
             {cleaner.error && (
-              <div className="flex items-center gap-2 p-3 text-xs font-mono" style={{
-                background: 'oklch(0.58 0.22 27 / 8%)',
-                border: '1px solid oklch(0.58 0.22 27 / 30%)',
-                color: 'oklch(0.65 0.2 25)',
-              }}>
+              <div className="flex items-center gap-2 p-3 rounded-lg text-sm bg-destructive/10 border border-destructive/20 text-destructive">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {cleaner.error}
               </div>
@@ -645,28 +593,28 @@ function CleanerPage() {
 
             {/* 统计信息 */}
             {cleaner.stats && (
-              <Card className="reveal-item cyber-card">
+              <Card className="reveal-item">
                 <CardContent className="p-4">
-                  <div className="mb-3 flex items-center gap-2 text-xs font-mono tracking-wider text-muted-foreground">
-                    <ArrowRightLeft className="h-3.5 w-3.5 text-primary/60" />
-                    STATS
+                  <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <ArrowRightLeft className="h-3.5 w-3.5 text-primary/70" />
+                    清洗统计
                   </div>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="space-y-0.5">
-                      <p className="text-[10px] text-muted-foreground/50 font-mono">ORIGINAL</p>
-                      <p className="text-lg font-semibold tabular-nums font-mono text-foreground">{cleaner.stats.originalLength.toLocaleString()}</p>
+                      <p className="text-xs text-muted-foreground">原始字符</p>
+                      <p className="text-lg font-semibold tabular-nums text-foreground">{cleaner.stats.originalLength.toLocaleString()}</p>
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-[10px] text-muted-foreground/50 font-mono">CLEANED</p>
-                      <p className="text-lg font-semibold tabular-nums font-mono text-cyber-green">{cleaner.stats.cleanedLength.toLocaleString()}</p>
+                      <p className="text-xs text-muted-foreground">清洗后</p>
+                      <p className="text-lg font-semibold tabular-nums text-primary">{cleaner.stats.cleanedLength.toLocaleString()}</p>
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-[10px] text-muted-foreground/50 font-mono">REMOVED</p>
-                      <p className="text-lg font-semibold tabular-nums font-mono text-destructive">-{charDiff.toLocaleString()}</p>
+                      <p className="text-xs text-muted-foreground">移除字符</p>
+                      <p className="text-lg font-semibold tabular-nums text-destructive">-{charDiff.toLocaleString()}</p>
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-[10px] text-muted-foreground/50 font-mono">RATIO</p>
-                      <p className="text-lg font-semibold tabular-nums font-mono text-primary">{reductionPercent}%</p>
+                      <p className="text-xs text-muted-foreground">压缩率</p>
+                      <p className="text-lg font-semibold tabular-nums text-foreground">{reductionPercent}%</p>
                     </div>
                   </div>
                   {cleaner.stats.appliedRules.length > 0 && (
@@ -676,12 +624,7 @@ function CleanerPage() {
                           <Badge
                             key={rule}
                             variant="secondary"
-                            className="text-[10px] font-mono font-normal"
-                            style={{
-                              background: 'oklch(0.78 0.15 195 / 8%)',
-                              border: '1px solid oklch(0.78 0.15 195 / 20%)',
-                              color: 'oklch(0.78 0.15 195 / 80%)',
-                            }}
+                            className="text-xs font-normal"
                           >
                             {rule}
                           </Badge>
@@ -697,21 +640,17 @@ function CleanerPage() {
           {/* 右侧：选项面板 */}
           <div className="space-y-4 min-w-0">
             {/* 快速预设 */}
-            <Card className="reveal-item cyber-card">
+            <Card className="reveal-item">
               <CardContent className="p-4">
-                <div className="mb-3 flex items-center gap-2 text-xs font-mono tracking-wider text-muted-foreground">
-                  <Zap className="h-3.5 w-3.5 text-primary/60" />
-                  PRESET
+                <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <Zap className="h-3.5 w-3.5 text-primary/70" />
+                  快速预设
                 </div>
                 <div className="space-y-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="btn-cyber w-full justify-start gap-2 text-xs font-mono font-normal"
-                    style={{
-                      borderColor: 'oklch(0.78 0.15 195 / 20%)',
-                      color: 'oklch(0.78 0.15 195 / 80%)',
-                    }}
+                    className="btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg"
                     onClick={() => {
                       cleaner.setOption('unicodeNormalize', 'NFKC');
                       cleaner.setOption('fullWidthToHalfWidth', true);
@@ -733,17 +672,13 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', false);
                     }}
                   >
-                    <Shield className="h-3.5 w-3.5" />
-                    標準清洗
+                    <Shield className="h-3.5 w-3.5 text-primary/60" />
+                    标准清洗
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="btn-cyber w-full justify-start gap-2 text-xs font-mono font-normal"
-                    style={{
-                      borderColor: 'oklch(0.7 0.2 330 / 20%)',
-                      color: 'oklch(0.7 0.2 330 / 80%)',
-                    }}
+                    className="btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg"
                     onClick={() => {
                       cleaner.setOption('unicodeNormalize', 'NFKC');
                       cleaner.setOption('fullWidthToHalfWidth', true);
@@ -765,17 +700,13 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', true);
                     }}
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Sparkles className="h-3.5 w-3.5 text-primary/60" />
                     深度清洗
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="btn-cyber w-full justify-start gap-2 text-xs font-mono font-normal"
-                    style={{
-                      borderColor: 'oklch(0.72 0.18 155 / 20%)',
-                      color: 'oklch(0.72 0.18 155 / 80%)',
-                    }}
+                    className="btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg"
                     onClick={() => {
                       cleaner.setOption('unicodeNormalize', 'none');
                       cleaner.setOption('fullWidthToHalfWidth', false);
@@ -797,23 +728,23 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', false);
                     }}
                   >
-                    <Feather className="h-3.5 w-3.5" />
-                    軽量清洗
+                    <Feather className="h-3.5 w-3.5 text-primary/60" />
+                    轻量清洗
                   </Button>
                 </div>
               </CardContent>
             </Card>
 
             {/* 清洗选项 */}
-            <Card className="reveal-item cyber-card">
+            <Card className="reveal-item">
               <CardContent className="p-4">
                 <div
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => setOptionsExpanded(!optionsExpanded)}
                 >
-                  <div className="flex items-center gap-2 text-xs font-mono tracking-wider text-muted-foreground">
-                    <Settings2 className="h-3.5 w-3.5 text-primary/60" />
-                    OPTIONS
+                  <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <Settings2 className="h-3.5 w-3.5 text-primary/70" />
+                    清洗选项
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
@@ -823,10 +754,10 @@ function CleanerPage() {
                         e.stopPropagation();
                         cleaner.resetOptions();
                       }}
-                      className="btn-cyber h-6 text-[11px] font-mono text-muted-foreground/50 hover:text-primary"
+                      className="btn-press h-6 text-xs text-muted-foreground/60 hover:text-foreground"
                     >
                       <RotateCcw className="mr-1 h-3 w-3" />
-                      RESET
+                      重置
                     </Button>
                     {optionsExpanded ? (
                       <ChevronUp className="h-4 w-4 text-muted-foreground/50" />
@@ -842,10 +773,10 @@ function CleanerPage() {
                       {OPTION_GROUPS.map((group, gi) => (
                         <div key={group.title}>
                           {gi > 0 && (
-                            <div className="mb-3 h-px" style={{ background: 'oklch(0.25 0.04 200 / 25%)' }} />
+                            <div className="mb-3 h-px bg-border" />
                           )}
-                          <h3 className="mb-2 text-[10px] font-mono font-medium text-primary/50 tracking-widest uppercase">
-                            {'// '}{group.title}
+                          <h3 className="mb-2 text-xs font-medium text-muted-foreground">
+                            {group.title}
                           </h3>
                           <div className="space-y-2.5">
                             {group.options.map((opt) => (
@@ -854,7 +785,7 @@ function CleanerPage() {
                                   <div className="flex items-center justify-between gap-2">
                                     <Label
                                       htmlFor={opt.key}
-                                      className="cursor-pointer text-xs font-normal leading-tight"
+                                      className="cursor-pointer text-sm font-normal leading-tight"
                                     >
                                       {opt.label}
                                     </Label>
@@ -868,24 +799,19 @@ function CleanerPage() {
                                   </div>
                                 ) : (
                                   <div className="space-y-1">
-                                    <Label className="text-xs font-normal">{opt.label}</Label>
+                                    <Label className="text-sm font-normal">{opt.label}</Label>
                                     <Select
                                       value={cleaner.options[opt.key] as string}
                                       onValueChange={(val) =>
                                         cleaner.setOption(opt.key, val as CleanOptions[typeof opt.key])
                                       }
                                     >
-                                      <SelectTrigger className="h-7 text-xs font-mono"
-                                        style={{
-                                          background: 'oklch(0.09 0.01 260)',
-                                          borderColor: 'oklch(0.25 0.04 200 / 40%)',
-                                        }}
-                                      >
+                                      <SelectTrigger className="h-8 text-sm">
                                         <SelectValue />
                                       </SelectTrigger>
                                       <SelectContent>
                                         {opt.selectOptions?.map((so) => (
-                                          <SelectItem key={so.value} value={so.value} className="text-xs font-mono">
+                                          <SelectItem key={so.value} value={so.value} className="text-sm">
                                             {so.label}
                                           </SelectItem>
                                         ))}
@@ -893,7 +819,7 @@ function CleanerPage() {
                                     </Select>
                                   </div>
                                 )}
-                                <p className="text-[10px] text-muted-foreground/40 leading-relaxed mt-0.5">
+                                <p className="text-xs text-muted-foreground/50 leading-relaxed mt-0.5">
                                   {opt.description}
                                 </p>
                               </div>
@@ -919,8 +845,6 @@ export default function HomePage() {
 
   return (
     <>
-      <WaveBackground />
-      <div className="scan-overlay" />
       {!entered && <LandingPage onEnter={() => setEntered(true)} />}
       {entered && (
         <div className="page-enter">
