@@ -648,7 +648,7 @@ export default function HomePage() {
                     cleaner.setOption('unicodeNormalize', 'NFKC');
                     cleaner.setOption('fullWidthToHalfWidth', true);
                     cleaner.setOption('halfWidthKatakanaToFull', true);
-                    cleaner.setOption('collapseSpaces', true);
+                    cleaner.setOption('collapseSpaces', false);
                     cleaner.setOption('normalizeLineBreaks', true);
                     cleaner.setOption('removeControlChars', true);
                     cleaner.setOption('removeZeroWidthChars', true);
@@ -675,7 +675,7 @@ export default function HomePage() {
                     cleaner.setOption('unicodeNormalize', 'NFKC');
                     cleaner.setOption('fullWidthToHalfWidth', true);
                     cleaner.setOption('halfWidthKatakanaToFull', true);
-                    cleaner.setOption('collapseSpaces', true);
+                    cleaner.setOption('collapseSpaces', false);
                     cleaner.setOption('normalizeLineBreaks', true);
                     cleaner.setOption('removeControlChars', true);
                     cleaner.setOption('removeZeroWidthChars', true);

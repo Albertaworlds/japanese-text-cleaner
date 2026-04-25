@@ -314,46 +314,26 @@ function removeBracketContentFromText(
  * 3. 去除每行首尾空白确保顶格
  */
 function sentencePerLineFormat(text: string): string {
-  // 先将全文合并为连续文本（保留段落间的空行标记）
+  // 逐行处理：保留原有换行，仅在句末标点后插入额外换行
   const lines = text.split('\n');
-  const paragraphs: string[] = [];
-  let currentParagraph = '';
+  const result: string[] = [];
 
   for (const line of lines) {
     const trimmed = line.trim();
     if (trimmed === '') {
-      // 空行视为段落分隔
-      if (currentParagraph) {
-        paragraphs.push(currentParagraph);
-        currentParagraph = '';
-      }
-      paragraphs.push(''); // 保留段落分隔标记
-    } else {
-      currentParagraph += (currentParagraph ? '' : '') + trimmed;
-    }
-  }
-  if (currentParagraph) {
-    paragraphs.push(currentParagraph);
-  }
-
-  // 对每个段落进行断句
-  const result: string[] = [];
-  for (const para of paragraphs) {
-    if (para === '') {
-      // 保留一个空行作为段落分隔
+      // 空行保留
       result.push('');
       continue;
     }
 
-    const sentences = splitIntoSentences(para);
-    result.push(...sentences);
+    // 对每行文本进行断句处理：在句末标点后插入换行
+    const splitLine = splitIntoSentences(trimmed);
+    result.push(...splitLine);
   }
 
-  // 重新组合，去除每行首尾空白，清理多余空行
+  // 清理可能出现的连续多余空行（最多保留一个空行）
   return result
-    .map(line => line.trim())
     .filter((line, idx, arr) => {
-      // 最多保留一个连续空行
       if (line === '' && idx > 0 && arr[idx - 1] === '') return false;
       return true;
     })
@@ -464,7 +444,15 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('规范化换行(CRLF→LF)');
   }
 
-  // 6. 移除控制字符
+  // 6. 删除分隔线块：删除由连续横线围起来的备注/注释块
+  // 必须在标点规范化之前执行，否则 --- 会被转成 — 导致无法识别原始分隔线
+  if (opts.removeSeparatorBlocks) {
+    const before = text;
+    text = removeSeparatorBlockContent(text);
+    if (text !== before) appliedRules.push('删除分隔线块');
+  }
+
+  // 7. 移除控制字符
   if (opts.removeControlChars) {
     const before = text;
     text = text.replace(CONTROL_CHARS, '');
@@ -569,16 +557,8 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('删除非日文括号内容');
   }
 
-  // 16. 删除分隔线块：删除由连续横线围起来的备注/注释块
-  // 必须在统一长音符号之前执行，因为长音符号规则会把横线统一为「ー」
-  if (opts.removeSeparatorBlocks) {
-    const before = text;
-    text = removeSeparatorBlockContent(text);
-    if (text !== before) appliedRules.push('删除分隔线块');
-  }
-
-  // 17. 单句成行：在句末标点后换行，每句顶格不缩进
-  // 放在所有文本规范化之后、最终空行处理之前
+  // 16. 单句成行：在句末标点后换行，每句顶格不缩进
+  // 放在所有文本规范化之后
   if (opts.sentencePerLine) {
     const before = text;
     text = sentencePerLineFormat(text);
