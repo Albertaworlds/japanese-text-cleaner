@@ -405,7 +405,7 @@ function CleanerPage() {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
               <Eraser className="h-4 w-4 text-primary" />
             </div>
-            <h1 className="text-sm font-medium text-foreground">日语文本清洗工具</h1>
+            <h1 className="text-lg font-semibold text-foreground">日语文本清洗工具</h1>
           </div>
         </div>
       </header>
@@ -657,7 +657,7 @@ function CleanerPage() {
           {/* 右侧：选项面板 */}
           <div className="space-y-4 min-w-0">
             {/* 快速预设 */}
-            <Card className="reveal-item">
+            <Card>
               <CardContent className="p-4">
                 <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
                   <Zap className="h-3.5 w-3.5 text-primary/70" />
@@ -753,7 +753,7 @@ function CleanerPage() {
             </Card>
 
             {/* 清洗选项 */}
-            <Card className="reveal-item">
+            <Card>
               <CardContent className="p-4">
                 <div
                   className="flex items-center justify-between cursor-pointer select-none"
@@ -863,16 +863,7 @@ export default function HomePage() {
 
   useEffect(() => {
     setMounted(true);
-    if (sessionStorage.getItem('jp-cleaner-entered') === '1') {
-      setEntered(true);
-    }
   }, []);
-
-  useEffect(() => {
-    if (entered) {
-      sessionStorage.setItem('jp-cleaner-entered', '1');
-    }
-  }, [entered]);
 
   if (!mounted) return null;
 
