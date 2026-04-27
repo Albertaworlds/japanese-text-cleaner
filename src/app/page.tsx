@@ -669,7 +669,7 @@ function CleanerPage() {
           <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0">
             {/* 快速预设 */}
             <Card>
-              <CardContent className="p-3">
+              <CardContent className="px-5 pt-2 pb-4">
                 <div className="mb-2.5 flex items-center gap-2 text-base font-semibold text-foreground">
                   <Zap className="h-4.5 w-4.5 text-primary/70" />
                   快速预设
@@ -702,10 +702,7 @@ function CleanerPage() {
                     }}
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span className="flex flex-col items-start">
-                      <span>深度清洗</span>
-                      <span className="text-[10px] opacity-60 leading-tight">深度格式重塑+独句成行，适用于批量语料处理、专业文本分析</span>
-                    </span>
+                    深度清洗<span className="text-[10px] opacity-50">（深度格式重塑+独句成行，适用于批量语料处理、专业文本分析）</span>
                   </Button>
                   <Button
                     variant="outline"
@@ -734,10 +731,7 @@ function CleanerPage() {
                     }}
                   >
                     <Shield className="h-3.5 w-3.5" />
-                    <span className="flex flex-col items-start">
-                      <span>标准清洗</span>
-                      <span className="text-[10px] opacity-60 leading-tight">字符规整+基础文段格式过滤，适用于语料常规处理、通用文本预处理</span>
-                    </span>
+                    标准清洗<span className="text-[10px] opacity-50">（字符规整+基础文段格式过滤，适用于语料常规处理、通用文本预处理）</span>
                   </Button>
                   <Button
                     variant="outline"
@@ -766,10 +760,7 @@ function CleanerPage() {
                     }}
                   >
                     <Feather className="h-3.5 w-3.5" />
-                    <span className="flex flex-col items-start">
-                      <span>轻量清洗</span>
-                      <span className="text-[10px] opacity-60 leading-tight">基础字符层面规范化，适用于日常阅读、轻度文本阅览优化</span>
-                    </span>
+                    轻量清洗<span className="text-[10px] opacity-50">（基础字符层面规范化，适用于日常阅读、轻度文本阅览优化）</span>
                   </Button>
                 </div>
               </CardContent>
@@ -777,7 +768,7 @@ function CleanerPage() {
 
             {/* 清洗选项 */}
             <Card>
-              <CardContent className="p-3">
+              <CardContent className="px-5 pt-2 pb-4">
                 <div
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => setOptionsExpanded(!optionsExpanded)}
