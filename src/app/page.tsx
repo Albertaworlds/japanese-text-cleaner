@@ -601,8 +601,8 @@ function CleanerPage() {
               </TabsContent>
             </Tabs>
 
-            {/* 操作按钮 - 桌面端显示在左侧面板内 */}
-            <div className="hidden lg:flex flex-wrap items-center gap-2">
+            {/* 操作按钮 */}
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 onClick={handleClean}
                 disabled={cleaner.isCleaning || !cleaner.inputText.trim()}
@@ -666,7 +666,7 @@ function CleanerPage() {
           </div>
 
           {/* 右侧：选项面板 */}
-          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0 order-2 lg:order-none">
+          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0">
             {/* 快速预设 */}
             <Card>
               <CardContent className="p-4">
@@ -678,42 +678,13 @@ function CleanerPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'standard' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
-                    onClick={() => {
-                      setActivePreset('standard');
-                      cleaner.setOption('unicodeNormalize', 'NFKC');
-                      cleaner.setOption('fullWidthToHalfWidth', true);
-                      cleaner.setOption('halfWidthKatakanaToFull', true);
-                      cleaner.setOption('collapseSpaces', false);
-                      cleaner.setOption('normalizeLineBreaks', true);
-                      cleaner.setOption('removeControlChars', true);
-                      cleaner.setOption('removeZeroWidthChars', true);
-                      cleaner.setOption('trimLines', true);
-                      cleaner.setOption('removeExtraBlankLines', true);
-                      cleaner.setOption('removeAllBlankLines', false);
-                      cleaner.setOption('sentencePerLine', false);
-                      cleaner.setOption('normalizeQuotes', true);
-                      cleaner.setOption('normalizeBrackets', true);
-                      cleaner.setOption('normalizePunctuation', true);
-                      cleaner.setOption('removeBracketContent', false);
-                      cleaner.setOption('removeSeparatorBlocks', false);
-                      cleaner.setOption('removeHtmlTags', false);
-                      cleaner.setOption('normalizeLongVowels', false);
-                    }}
-                  >
-                    <Shield className="h-3.5 w-3.5" />
-                    标准清洗
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
                     className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'deep' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
                     onClick={() => {
                       setActivePreset('deep');
                       cleaner.setOption('unicodeNormalize', 'NFKC');
                       cleaner.setOption('fullWidthToHalfWidth', true);
                       cleaner.setOption('halfWidthKatakanaToFull', true);
-                      cleaner.setOption('collapseSpaces', false);
+                      cleaner.setOption('collapseSpaces', true);
                       cleaner.setOption('normalizeLineBreaks', true);
                       cleaner.setOption('removeControlChars', true);
                       cleaner.setOption('removeZeroWidthChars', true);
@@ -736,12 +707,12 @@ function CleanerPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'light' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
+                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'standard' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
                     onClick={() => {
-                      setActivePreset('light');
-                      cleaner.setOption('unicodeNormalize', 'none');
-                      cleaner.setOption('fullWidthToHalfWidth', false);
-                      cleaner.setOption('halfWidthKatakanaToFull', false);
+                      setActivePreset('standard');
+                      cleaner.setOption('unicodeNormalize', 'NFKC');
+                      cleaner.setOption('fullWidthToHalfWidth', true);
+                      cleaner.setOption('halfWidthKatakanaToFull', true);
                       cleaner.setOption('collapseSpaces', true);
                       cleaner.setOption('normalizeLineBreaks', true);
                       cleaner.setOption('removeControlChars', true);
@@ -750,13 +721,42 @@ function CleanerPage() {
                       cleaner.setOption('removeExtraBlankLines', true);
                       cleaner.setOption('removeAllBlankLines', false);
                       cleaner.setOption('sentencePerLine', false);
-                      cleaner.setOption('normalizeQuotes', false);
-                      cleaner.setOption('normalizeBrackets', false);
-                      cleaner.setOption('normalizePunctuation', false);
+                      cleaner.setOption('normalizeQuotes', true);
+                      cleaner.setOption('normalizeBrackets', true);
+                      cleaner.setOption('normalizePunctuation', true);
+                      cleaner.setOption('removeBracketContent', true);
+                      cleaner.setOption('removeSeparatorBlocks', false);
+                      cleaner.setOption('removeHtmlTags', true);
+                      cleaner.setOption('normalizeLongVowels', true);
+                    }}
+                  >
+                    <Shield className="h-3.5 w-3.5" />
+                    标准清洗
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'light' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
+                    onClick={() => {
+                      setActivePreset('light');
+                      cleaner.setOption('unicodeNormalize', 'NFKC');
+                      cleaner.setOption('fullWidthToHalfWidth', true);
+                      cleaner.setOption('halfWidthKatakanaToFull', true);
+                      cleaner.setOption('collapseSpaces', true);
+                      cleaner.setOption('normalizeLineBreaks', true);
+                      cleaner.setOption('removeControlChars', true);
+                      cleaner.setOption('removeZeroWidthChars', true);
+                      cleaner.setOption('trimLines', true);
+                      cleaner.setOption('removeExtraBlankLines', false);
+                      cleaner.setOption('removeAllBlankLines', false);
+                      cleaner.setOption('sentencePerLine', false);
+                      cleaner.setOption('normalizeQuotes', true);
+                      cleaner.setOption('normalizeBrackets', true);
+                      cleaner.setOption('normalizePunctuation', true);
                       cleaner.setOption('removeBracketContent', false);
                       cleaner.setOption('removeSeparatorBlocks', false);
-                      cleaner.setOption('removeHtmlTags', false);
-                      cleaner.setOption('normalizeLongVowels', false);
+                      cleaner.setOption('removeHtmlTags', true);
+                      cleaner.setOption('normalizeLongVowels', true);
                     }}
                   >
                     <Feather className="h-3.5 w-3.5" />
@@ -863,68 +863,6 @@ function CleanerPage() {
                 )}
               </CardContent>
             </Card>
-          </div>
-
-          {/* 操作按钮 - 移动端在最底部 */}
-          <div className="w-full order-3 lg:order-none lg:hidden">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                onClick={handleClean}
-                disabled={cleaner.isCleaning || !cleaner.inputText.trim()}
-                size="default"
-                className="btn-press gap-2 px-6 text-sm font-medium rounded-lg"
-              >
-                {cleaner.isCleaning ? (
-                  <>
-                    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    处理中...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    开始清洗
-                  </>
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                size="default"
-                onClick={cleaner.clearAll}
-                disabled={cleaner.isCleaning}
-                className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                全部清空
-              </Button>
-              {cleaner.outputText && (
-                <>
-                  <Button
-                    variant="outline"
-                    size="default"
-                    onClick={handleCopy}
-                    className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
-                  >
-                    {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? '已复制' : '复制结果'}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="default"
-                    onClick={cleaner.downloadResult}
-                    className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    导出为TXT
-                  </Button>
-                </>
-              )}
-            </div>
-            {cleaner.error && (
-              <div className="mt-2 flex items-center gap-2 p-3 rounded-lg text-sm bg-destructive/10 border border-destructive/20 text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {cleaner.error}
-              </div>
-            )}
           </div>
         </div>
       </main>
