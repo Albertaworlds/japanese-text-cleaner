@@ -460,7 +460,7 @@ function CleanerPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 overflow-x-hidden">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           {/* 左侧：输入输出区域 */}
           <div className="flex-1 space-y-4 min-w-0">
@@ -666,10 +666,10 @@ function CleanerPage() {
           </div>
 
           {/* 右侧：选项面板 */}
-          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0 lg:pt-[52px]">
+          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0 lg:pt-[48px]">
             {/* 清洗模式选择 */}
-            <Card>
-              <CardContent className="px-5 pt-3 pb-5">
+            <Card className="py-0 gap-0">
+              <CardContent className="px-5 pt-4 pb-5">
                 <div className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
                   <Zap className="h-4.5 w-4.5 text-primary/70" />
                   清洗模式选择
@@ -776,8 +776,8 @@ function CleanerPage() {
             </Card>
 
             {/* 清洗选项 */}
-            <Card>
-              <CardContent className="px-5 pt-3 pb-4">
+            <Card className="py-0 gap-0">
+              <CardContent className="px-5 pt-4 pb-4">
                 <div
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => setOptionsExpanded(!optionsExpanded)}
