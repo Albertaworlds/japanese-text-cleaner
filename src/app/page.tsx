@@ -293,7 +293,7 @@ function ParticleBackground({ className, density = 1, interactive = true }: {
   return (
     <canvas
       ref={canvasRef}
-      className={`absolute inset-0 w-full h-full ${interactive ? 'pointer-events-auto' : 'pointer-events-none'} ${className || ''}`}
+      className={`absolute inset-0 w-full h-full pointer-events-none ${className || ''}`}
       style={{ zIndex: 0 }}
     />
   );
@@ -592,7 +592,7 @@ function CleanerPage() {
                         className="btn-press h-6 text-xs text-muted-foreground/60 hover:text-foreground"
                       >
                         <Download className="mr-1 h-3 w-3" />
-                        下载
+                        导出TXT
                       </Button>
                     </div>
                   </div>
@@ -648,7 +648,7 @@ function CleanerPage() {
                     className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    下载文件
+                    导出为TXT
                   </Button>
                 </>
               )}

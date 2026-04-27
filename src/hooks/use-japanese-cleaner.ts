@@ -108,7 +108,7 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'cleaned_japanese.txt';
+    a.download = 'cleaned.txt';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
