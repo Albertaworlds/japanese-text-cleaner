@@ -667,7 +667,7 @@ function CleanerPage() {
 
           {/* 右侧：选项面板 */}
           <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0 lg:pt-[52px]">
-            {/* 快速预设 */}
+            {/* 清洗模式选择 */}
             <Card>
               <CardContent className="px-5 pt-3 pb-5">
                 <div className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
