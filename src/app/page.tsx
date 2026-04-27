@@ -666,7 +666,7 @@ function CleanerPage() {
           </div>
 
           {/* 右侧：选项面板 */}
-          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0 lg:pt-[48px]">
+          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0 lg:pt-[56px]">
             {/* 清洗模式选择 */}
             <Card className="py-0 gap-0">
               <CardContent className="px-5 pt-4 pb-5">
