@@ -120,14 +120,19 @@ const SAMPLE_TEXT = `ｺｿｺｿと　歩く　小径の　奥に　　古い�
 ———————————————————
 　　《参考資料：日本の四季》古い神社がある。`;
 
-/* ─── Particle Background (Landing Page Only) ─── */
-function ParticleBackground() {
+/* ─── Particle Background (enhanced: denser + stronger interaction) ─── */
+function ParticleBackground({ className, density = 1, interactive = true }: {
+  className?: string;
+  density?: number;
+  interactive?: boolean;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -1000, y: -1000 });
   const frameRef = useRef(0);
   const particlesRef = useRef<Array<{
     x: number; y: number; vx: number; vy: number;
     baseX: number; baseY: number; size: number; alpha: number;
+    pulse: number; pulseSpeed: number;
   }>>([]);
 
   useEffect(() => {
@@ -139,86 +144,118 @@ function ParticleBackground() {
     let w = 0;
     let h = 0;
     let running = true;
+    let time = 0;
+    const dpr = window.devicePixelRatio || 1;
 
-    const resize = () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+    const resizeCanvas = () => {
+      const rect = canvas.getBoundingClientRect();
+      w = rect.width;
+      h = rect.height;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       initParticles();
     };
 
     const initParticles = () => {
-      const count = Math.min(80, Math.floor((w * h) / 15000));
+      const area = w * h;
+      const baseCount = Math.min(220, Math.floor(area / 6000));
+      const count = Math.floor(baseCount * density);
       particlesRef.current = Array.from({ length: count }, () => {
         const x = Math.random() * w;
         const y = Math.random() * h;
         return {
           x, y,
-          vx: (Math.random() - 0.5) * 0.3,
-          vy: (Math.random() - 0.5) * 0.3,
+          vx: (Math.random() - 0.5) * 0.4,
+          vy: (Math.random() - 0.5) * 0.4,
           baseX: x,
           baseY: y,
-          size: 1.5 + Math.random() * 1.5,
-          alpha: 0.15 + Math.random() * 0.25,
+          size: 1 + Math.random() * 2,
+          alpha: 0.1 + Math.random() * 0.3,
+          pulse: Math.random() * Math.PI * 2,
+          pulseSpeed: 0.01 + Math.random() * 0.02,
         };
       });
     };
 
-    resize();
-    window.addEventListener('resize', resize);
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
 
     const handleMouseMove = (e: MouseEvent) => {
-      mouseRef.current = { x: e.clientX, y: e.clientY };
+      const rect = canvas.getBoundingClientRect();
+      mouseRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     };
     const handleMouseLeave = () => {
       mouseRef.current = { x: -1000, y: -1000 };
     };
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseleave', handleMouseLeave);
+
+    if (interactive) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseleave', handleMouseLeave);
+    }
 
     const draw = () => {
       if (!running) return;
+      time++;
       ctx.clearRect(0, 0, w, h);
       const mx = mouseRef.current.x;
       const my = mouseRef.current.y;
       const particles = particlesRef.current;
 
       for (const p of particles) {
-        p.x += p.vx;
-        p.y += p.vy;
+        p.pulse += p.pulseSpeed;
+        const pulseScale = 1 + Math.sin(p.pulse) * 0.3;
 
-        const dx = p.x - mx;
-        const dy = p.y - my;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const maxDist = 150;
-        if (dist < maxDist && dist > 0) {
-          const force = (1 - dist / maxDist) * 2;
-          p.x += (dx / dist) * force;
-          p.y += (dy / dist) * force;
+        p.x += p.vx + Math.sin(time * 0.002 + p.baseX * 0.01) * 0.15;
+        p.y += p.vy + Math.cos(time * 0.002 + p.baseY * 0.01) * 0.15;
+
+        if (interactive) {
+          const dx = p.x - mx;
+          const dy = p.y - my;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const maxDist = 180;
+          if (dist < maxDist && dist > 0) {
+            const force = (1 - dist / maxDist) * 3.5;
+            p.x += (dx / dist) * force;
+            p.y += (dy / dist) * force;
+          }
         }
 
-        p.x += (p.baseX - p.x) * 0.01;
-        p.y += (p.baseY - p.y) * 0.01;
+        p.x += (p.baseX - p.x) * 0.005;
+        p.y += (p.baseY - p.y) * 0.005;
 
-        if (p.x < -10) p.x = w + 10;
-        if (p.x > w + 10) p.x = -10;
-        if (p.y < -10) p.y = h + 10;
-        if (p.y > h + 10) p.y = -10;
+        if (p.x < -20) p.x = w + 20;
+        if (p.x > w + 20) p.x = -20;
+        if (p.y < -20) p.y = h + 20;
+        if (p.y > h + 20) p.y = -20;
+
+        const currentSize = p.size * pulseScale;
+        const currentAlpha = p.alpha * (0.7 + Math.sin(p.pulse) * 0.3);
+
+        const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, currentSize * 3);
+        gradient.addColorStop(0, `rgba(90, 106, 170, ${currentAlpha})`);
+        gradient.addColorStop(1, `rgba(90, 106, 170, 0)`);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, currentSize * 3, 0, Math.PI * 2);
+        ctx.fillStyle = gradient;
+        ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(100, 116, 180, ${p.alpha})`;
+        ctx.arc(p.x, p.y, currentSize, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(100, 116, 180, ${currentAlpha + 0.15})`;
         ctx.fill();
       }
 
-      ctx.strokeStyle = 'rgba(100, 116, 180, 0.06)';
+      const connectionDist = 130;
       ctx.lineWidth = 0.5;
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 120) {
-            ctx.globalAlpha = (1 - dist / 120) * 0.4;
+          if (dist < connectionDist) {
+            const alpha = (1 - dist / connectionDist) * 0.15;
+            ctx.strokeStyle = `rgba(100, 116, 180, ${alpha})`;
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
@@ -226,7 +263,16 @@ function ParticleBackground() {
           }
         }
       }
-      ctx.globalAlpha = 1;
+
+      if (interactive && mx > 0 && my > 0) {
+        const mouseGlow = ctx.createRadialGradient(mx, my, 0, mx, my, 200);
+        mouseGlow.addColorStop(0, 'rgba(100, 116, 180, 0.06)');
+        mouseGlow.addColorStop(1, 'rgba(100, 116, 180, 0)');
+        ctx.beginPath();
+        ctx.arc(mx, my, 200, 0, Math.PI * 2);
+        ctx.fillStyle = mouseGlow;
+        ctx.fill();
+      }
 
       frameRef.current = requestAnimationFrame(draw);
     };
@@ -235,17 +281,19 @@ function ParticleBackground() {
 
     return () => {
       running = false;
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('resize', resizeCanvas);
+      if (interactive) {
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseleave', handleMouseLeave);
+      }
       cancelAnimationFrame(frameRef.current);
     };
-  }, []);
+  }, [density, interactive]);
 
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 pointer-events-none"
+      className={`absolute inset-0 w-full h-full ${interactive ? 'pointer-events-auto' : 'pointer-events-none'} ${className || ''}`}
       style={{ zIndex: 0 }}
     />
   );
@@ -309,18 +357,18 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
       }`}
       style={{ background: 'oklch(0.97 0.005 255)' }}
     >
-      <ParticleBackground />
+      <ParticleBackground density={1.2} />
       <div className="flex flex-col items-center gap-8 relative z-10 px-6">
         {/* Title */}
         <div className="flex flex-col items-center gap-4 animate-fade-in">
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-foreground">
             日语文本清洗工具
           </h1>
-          <div className="flex flex-col items-center gap-1.5">
+          <div className="flex flex-col items-center gap-1.5 text-center">
             <p className="text-base sm:text-lg text-muted-foreground">
-              一键清洗你的文本
+              一键清洗日语TXT文本
             </p>
-            <p className="text-sm text-muted-foreground/50 font-mono tracking-wide">
+            <p className="text-xs sm:text-sm text-muted-foreground/50 font-mono tracking-wider text-center break-all">
               ワンタップで日本語テキストをクリーニング
             </p>
           </div>
@@ -397,7 +445,8 @@ function CleanerPage() {
     : null;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="relative min-h-screen bg-background">
+      <ParticleBackground density={0.4} />
       {/* Header */}
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
@@ -444,16 +493,21 @@ function CleanerPage() {
                   >
                     示例
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={cleaner.isCleaning}
-                    className="btn-press h-7 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    <Upload className="mr-1 h-3 w-3" />
-                    上传
-                  </Button>
+                  <div className="relative group/upload">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={cleaner.isCleaning}
+                      className="btn-press h-7 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      <Upload className="mr-1 h-3 w-3" />
+                      上传
+                    </Button>
+                    <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1 px-2 py-1 rounded bg-foreground text-background text-[11px] whitespace-nowrap opacity-0 group-hover/upload:opacity-100 transition-opacity duration-200 pointer-events-none z-10">
+                      暂仅支持txt格式文件
+                    </div>
+                  </div>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -659,8 +713,8 @@ function CleanerPage() {
             {/* 快速预设 */}
             <Card>
               <CardContent className="p-4">
-                <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                  <Zap className="h-3.5 w-3.5 text-primary/70" />
+                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Zap className="h-4 w-4 text-primary/70" />
                   快速预设
                 </div>
                 <div className="space-y-2">
@@ -759,8 +813,8 @@ function CleanerPage() {
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => setOptionsExpanded(!optionsExpanded)}
                 >
-                  <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    <Settings2 className="h-3.5 w-3.5 text-primary/70" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <Settings2 className="h-4 w-4 text-primary/70" />
                     清洗选项
                   </div>
                   <div className="flex items-center gap-2">
