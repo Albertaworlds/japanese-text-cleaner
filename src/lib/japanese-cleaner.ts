@@ -521,11 +521,11 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('去除行首尾空白');
   }
 
-  // 12. 合并连续空格
+  // 12. 删除连续空格
   if (opts.collapseSpaces) {
     const before = text;
-    text = text.replace(/ {2,}/g, ' ');
-    if (text !== before) appliedRules.push('合并连续空格');
+    text = text.replace(/ {2,}/g, '');
+    if (text !== before) appliedRules.push('删除连续空格');
   }
 
   // 13. 移除空行

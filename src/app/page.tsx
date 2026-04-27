@@ -74,7 +74,7 @@ const OPTION_GROUPS: { title: string; options: OptionDef[] }[] = [
     options: [
       { key: 'normalizeLineBreaks', label: '规范化换行', description: 'CRLF/CR→LF', type: 'switch' },
       { key: 'trimLines', label: '去除行首尾空白', description: '移除每行首尾空白', type: 'switch' },
-      { key: 'collapseSpaces', label: '合并连续空格', description: '多空格→单空格', type: 'switch' },
+      { key: 'collapseSpaces', label: '删除连续空格', description: '连续空格全部删除', type: 'switch' },
       { key: 'removeExtraBlankLines', label: '移除多余空行', description: '连续空行仅保留一个', type: 'switch' },
       { key: 'removeAllBlankLines', label: '移除所有空行', description: '删除所有空行', type: 'switch' },
       { key: 'sentencePerLine', label: '单句成行', description: '句末标点后换行', type: 'switch' },
@@ -396,6 +396,7 @@ function CleanerPage() {
   const [optionsExpanded, setOptionsExpanded] = useState(true);
   const [dragOver, setDragOver] = useState(false);
   const [activeTab, setActiveTab] = useState('input');
+  const [activePreset, setActivePreset] = useState<string | null>(null);
 
   useScrollReveal();
 
@@ -721,8 +722,9 @@ function CleanerPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg"
+                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'standard' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
                     onClick={() => {
+                      setActivePreset('standard');
                       cleaner.setOption('unicodeNormalize', 'NFKC');
                       cleaner.setOption('fullWidthToHalfWidth', true);
                       cleaner.setOption('halfWidthKatakanaToFull', true);
@@ -743,14 +745,15 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', false);
                     }}
                   >
-                    <Shield className="h-3.5 w-3.5 text-primary/60" />
+                    <Shield className="h-3.5 w-3.5" />
                     标准清洗
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg"
+                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'deep' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
                     onClick={() => {
+                      setActivePreset('deep');
                       cleaner.setOption('unicodeNormalize', 'NFKC');
                       cleaner.setOption('fullWidthToHalfWidth', true);
                       cleaner.setOption('halfWidthKatakanaToFull', true);
@@ -771,14 +774,15 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', true);
                     }}
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-primary/60" />
+                    <Sparkles className="h-3.5 w-3.5" />
                     深度清洗
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg"
+                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'light' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
                     onClick={() => {
+                      setActivePreset('light');
                       cleaner.setOption('unicodeNormalize', 'none');
                       cleaner.setOption('fullWidthToHalfWidth', false);
                       cleaner.setOption('halfWidthKatakanaToFull', false);
@@ -799,7 +803,7 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', false);
                     }}
                   >
-                    <Feather className="h-3.5 w-3.5 text-primary/60" />
+                    <Feather className="h-3.5 w-3.5" />
                     轻量清洗
                   </Button>
                 </div>
