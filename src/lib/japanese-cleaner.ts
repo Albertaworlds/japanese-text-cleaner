@@ -152,6 +152,8 @@ const BRACKETS_TO_REMOVE_CONTENT: [string, string][] = [
   ['\u3016', '\u3017'], // 〖 〗 白龟甲括号
   ['\u3018', '\u3019'], // 〘 〙 白方括号(细)
   ['\u301A', '\u301B'], // 〚 〛 白方括号(粗)
+  ['\uFF08', '\uFF09'], // （ ） 全角圆括号
+  ['(', ')'],            // 半角圆括号
   ['{', '}'],            // 半角花括号
   ['\uFF5B', '\uFF5D'], // ｛ ｝ 全角花括号
   ['\u27E6', '\u27E7'], // ⟦ ⟧ 数学白方括号
@@ -521,7 +523,16 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('去除行首尾空白');
   }
 
-  // 12. 删除空格（含全角空格）
+  // 12. 删除非日文常用括号及其内容
+  // 必须在规范化括号之后执行，此时半角括号已转为全角
+  // 放在删除空格之前，避免删除括号后残留空格
+  if (opts.removeBracketContent) {
+    const before = text;
+    text = removeBracketContentFromText(text, BRACKETS_TO_REMOVE_CONTENT);
+    if (text !== before) appliedRules.push('删除非日文括号内容');
+  }
+
+  // 13. 删除空格（含全角空格）
   if (opts.collapseSpaces) {
     const before = text;
     // 全角空格转为半角空格
@@ -534,7 +545,7 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('删除空格');
   }
 
-  // 13. 移除空行
+  // 14. 移除空行
   if (opts.removeAllBlankLines) {
     const before = text;
     text = text.replace(/\n\s*\n/g, '\n');
@@ -545,20 +556,12 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('移除多余空行');
   }
 
-  // 14. 统一长音符号
+  // 15. 统一长音符号
   if (opts.normalizeLongVowels) {
     const before = text;
     // 将各种长音符号统一为「ー」
     text = text.replace(/[﹣−‑—–─ㅡー￣¯﹉﹊]/g, 'ー');
     if (text !== before) appliedRules.push('统一长音符号');
-  }
-
-  // 15. 删除非日文常用括号及其内容
-  // 必须在规范化括号之后执行，此时半角括号已转为全角
-  if (opts.removeBracketContent) {
-    const before = text;
-    text = removeBracketContentFromText(text, BRACKETS_TO_REMOVE_CONTENT);
-    if (text !== before) appliedRules.push('删除非日文括号内容');
   }
 
   // 16. 单句成行：在句末标点后换行，每句顶格不缩进

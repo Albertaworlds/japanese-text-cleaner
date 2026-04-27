@@ -601,8 +601,8 @@ function CleanerPage() {
               </TabsContent>
             </Tabs>
 
-            {/* 操作按钮 */}
-            <div className="flex flex-wrap items-center gap-2">
+            {/* 操作按钮 - 桌面端显示在左侧面板内 */}
+            <div className="hidden lg:flex flex-wrap items-center gap-2">
               <Button
                 onClick={handleClean}
                 disabled={cleaner.isCleaning || !cleaner.inputText.trim()}
@@ -663,54 +663,10 @@ function CleanerPage() {
               </div>
             )}
 
-            {/* 统计信息 */}
-            {cleaner.stats && (
-              <Card className="reveal-item">
-                <CardContent className="p-4">
-                  <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                    <ArrowRightLeft className="h-3.5 w-3.5 text-primary/70" />
-                    清洗统计
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <div className="space-y-0.5">
-                      <p className="text-xs text-muted-foreground">原始字符</p>
-                      <p className="text-lg font-semibold tabular-nums text-foreground">{cleaner.stats.originalLength.toLocaleString()}</p>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-xs text-muted-foreground">清洗后</p>
-                      <p className="text-lg font-semibold tabular-nums text-primary">{cleaner.stats.cleanedLength.toLocaleString()}</p>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-xs text-muted-foreground">移除字符</p>
-                      <p className="text-lg font-semibold tabular-nums text-destructive">-{charDiff.toLocaleString()}</p>
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-xs text-muted-foreground">压缩率</p>
-                      <p className="text-lg font-semibold tabular-nums text-foreground">{reductionPercent}%</p>
-                    </div>
-                  </div>
-                  {cleaner.stats.appliedRules.length > 0 && (
-                    <div className="mt-3">
-                      <div className="flex flex-wrap gap-1">
-                        {cleaner.stats.appliedRules.map((rule) => (
-                          <Badge
-                            key={rule}
-                            variant="secondary"
-                            className="text-xs font-normal"
-                          >
-                            {rule}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
           </div>
 
           {/* 右侧：选项面板 */}
-          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0">
+          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0 order-2 lg:order-none">
             {/* 快速预设 */}
             <Card>
               <CardContent className="p-4">
@@ -907,6 +863,68 @@ function CleanerPage() {
                 )}
               </CardContent>
             </Card>
+          </div>
+
+          {/* 操作按钮 - 移动端在最底部 */}
+          <div className="w-full order-3 lg:order-none lg:hidden">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                onClick={handleClean}
+                disabled={cleaner.isCleaning || !cleaner.inputText.trim()}
+                size="default"
+                className="btn-press gap-2 px-6 text-sm font-medium rounded-lg"
+              >
+                {cleaner.isCleaning ? (
+                  <>
+                    <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    处理中...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    开始清洗
+                  </>
+                )}
+              </Button>
+              <Button
+                variant="outline"
+                size="default"
+                onClick={cleaner.clearAll}
+                disabled={cleaner.isCleaning}
+                className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                全部清空
+              </Button>
+              {cleaner.outputText && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="default"
+                    onClick={handleCopy}
+                    className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
+                  >
+                    {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied ? '已复制' : '复制结果'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="default"
+                    onClick={cleaner.downloadResult}
+                    className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    导出为TXT
+                  </Button>
+                </>
+              )}
+            </div>
+            {cleaner.error && (
+              <div className="mt-2 flex items-center gap-2 p-3 rounded-lg text-sm bg-destructive/10 border border-destructive/20 text-destructive">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {cleaner.error}
+              </div>
+            )}
           </div>
         </div>
       </main>
