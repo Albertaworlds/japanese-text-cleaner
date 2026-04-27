@@ -666,19 +666,19 @@ function CleanerPage() {
           </div>
 
           {/* 右侧：选项面板 */}
-          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0">
+          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0 lg:pt-[52px]">
             {/* 快速预设 */}
             <Card>
-              <CardContent className="px-5 pt-2 pb-4">
-                <div className="mb-2.5 flex items-center gap-2 text-base font-semibold text-foreground">
+              <CardContent className="px-5 pt-3 pb-5">
+                <div className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
                   <Zap className="h-4.5 w-4.5 text-primary/70" />
                   快速预设
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <Button
                     variant="outline"
                     size="sm"
-                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'deep' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
+                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg h-auto py-2.5 transition-all duration-200 ${activePreset === 'deep' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
                     onClick={() => {
                       setActivePreset('deep');
                       cleaner.setOption('unicodeNormalize', 'NFKC');
@@ -701,13 +701,16 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', true);
                     }}
                   >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    深度清洗<span className="text-[10px] opacity-50">（深度格式重塑+独句成行，适用于批量语料处理、专业文本分析）</span>
+                    <Sparkles className="h-4 w-4 shrink-0" />
+                    <span className="flex flex-col items-start gap-0.5">
+                      <span>深度清洗</span>
+                      <span className="text-[11px] opacity-50 leading-snug">（深度格式优化+单句成行，适用于专业文本分析）</span>
+                    </span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'standard' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
+                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg h-auto py-2.5 transition-all duration-200 ${activePreset === 'standard' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
                     onClick={() => {
                       setActivePreset('standard');
                       cleaner.setOption('unicodeNormalize', 'NFKC');
@@ -730,13 +733,16 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', true);
                     }}
                   >
-                    <Shield className="h-3.5 w-3.5" />
-                    标准清洗<span className="text-[10px] opacity-50">（字符规整+基础文段格式过滤，适用于语料常规处理、通用文本预处理）</span>
+                    <Shield className="h-4 w-4 shrink-0" />
+                    <span className="flex flex-col items-start gap-0.5">
+                      <span>标准清洗</span>
+                      <span className="text-[11px] opacity-50 leading-snug">（字符规范+基础文段格式过滤，适用于通用文本预处理）</span>
+                    </span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg transition-all duration-200 ${activePreset === 'light' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
+                    className={`btn-press w-full justify-start gap-2 text-sm font-normal rounded-lg h-auto py-2.5 transition-all duration-200 ${activePreset === 'light' ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground' : ''}`}
                     onClick={() => {
                       setActivePreset('light');
                       cleaner.setOption('unicodeNormalize', 'NFKC');
@@ -759,8 +765,11 @@ function CleanerPage() {
                       cleaner.setOption('normalizeLongVowels', true);
                     }}
                   >
-                    <Feather className="h-3.5 w-3.5" />
-                    轻量清洗<span className="text-[10px] opacity-50">（基础字符层面规范化，适用于日常阅读、轻度文本阅览优化）</span>
+                    <Feather className="h-4 w-4 shrink-0" />
+                    <span className="flex flex-col items-start gap-0.5">
+                      <span>轻量清洗</span>
+                      <span className="text-[11px] opacity-50 leading-snug">（基础字符层级规范化，适用于日常文本阅览优化）</span>
+                    </span>
                   </Button>
                 </div>
               </CardContent>
@@ -768,7 +777,7 @@ function CleanerPage() {
 
             {/* 清洗选项 */}
             <Card>
-              <CardContent className="px-5 pt-2 pb-4">
+              <CardContent className="px-5 pt-3 pb-4">
                 <div
                   className="flex items-center justify-between cursor-pointer select-none"
                   onClick={() => setOptionsExpanded(!optionsExpanded)}
