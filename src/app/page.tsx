@@ -672,7 +672,7 @@ function CleanerPage() {
               <CardContent className="px-5 pt-3 pb-5">
                 <div className="mb-3 flex items-center gap-2 text-base font-semibold text-foreground">
                   <Zap className="h-4.5 w-4.5 text-primary/70" />
-                  快速预设
+                  清洗模式选择
                 </div>
                 <div className="space-y-2.5">
                   <Button
