@@ -15,6 +15,7 @@ interface UseJapaneseCleanerReturn {
   inputText: string;
   setInputText: (text: string) => void;
   outputText: string;
+  setOutputText: (text: string) => void;
   options: CleanOptions;
   setOption: <K extends keyof CleanOptions>(key: K, value: CleanOptions[K]) => void;
   resetOptions: () => void;
@@ -126,6 +127,7 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     inputText,
     setInputText,
     outputText,
+    setOutputText,
     options,
     setOption,
     resetOptions,

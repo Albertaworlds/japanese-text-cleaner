@@ -74,7 +74,7 @@ const OPTION_GROUPS: { title: string; options: OptionDef[] }[] = [
     options: [
       { key: 'normalizeLineBreaks', label: '规范化换行', description: 'CRLF/CR→LF', type: 'switch' },
       { key: 'trimLines', label: '去除行首尾空白', description: '移除每行首尾空白', type: 'switch' },
-      { key: 'collapseSpaces', label: '删除连续空格', description: '连续空格全部删除', type: 'switch' },
+      { key: 'collapseSpaces', label: '删除空格', description: '删除文本中所有空格（含全角空格）', type: 'switch' },
       { key: 'removeExtraBlankLines', label: '移除多余空行', description: '连续空行仅保留一个', type: 'switch' },
       { key: 'removeAllBlankLines', label: '移除所有空行', description: '删除所有空行', type: 'switch' },
       { key: 'sentencePerLine', label: '单句成行', description: '句末标点后换行', type: 'switch' },
@@ -461,9 +461,9 @@ function CleanerPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           {/* 左侧：输入输出区域 */}
-          <div className="space-y-4 min-w-0">
+          <div className="flex-1 space-y-4 min-w-0">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <div className="flex items-center justify-between gap-2">
                 <TabsList>
@@ -566,8 +566,8 @@ function CleanerPage() {
                 <div className="rounded-lg border border-border bg-card">
                   <Textarea
                     value={cleaner.outputText}
-                    readOnly
-                    placeholder="清洗结果将在此处显示..."
+                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => cleaner.setOutputText(e.target.value)}
+                    placeholder="清洗结果将在此处显示，您也可以直接编辑..."
                     className="min-h-[280px] sm:min-h-[340px] resize-y border-0 bg-transparent text-sm leading-relaxed focus-visible:ring-0 placeholder:text-muted-foreground/40"
                   />
                 </div>
@@ -710,7 +710,7 @@ function CleanerPage() {
           </div>
 
           {/* 右侧：选项面板 */}
-          <div className="space-y-4 min-w-0">
+          <div className="w-full lg:w-[320px] lg:shrink-0 space-y-4 min-w-0">
             {/* 快速预设 */}
             <Card>
               <CardContent className="p-4">

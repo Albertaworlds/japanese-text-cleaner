@@ -521,11 +521,17 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('去除行首尾空白');
   }
 
-  // 12. 删除连续空格
+  // 12. 删除空格（含全角空格）
   if (opts.collapseSpaces) {
     const before = text;
-    text = text.replace(/ {2,}/g, '');
-    if (text !== before) appliedRules.push('删除连续空格');
+    // 全角空格转为半角空格
+    text = text.replace(/\u3000/g, ' ');
+    // 删除行内所有空格（日文词语间不需要空格分隔）
+    text = text
+      .split('\n')
+      .map(line => line.replace(/ /g, ''))
+      .join('\n');
+    if (text !== before) appliedRules.push('删除空格');
   }
 
   // 13. 移除空行
