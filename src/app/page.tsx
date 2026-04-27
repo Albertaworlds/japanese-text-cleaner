@@ -704,7 +704,7 @@ function CleanerPage() {
                     <Sparkles className="h-4 w-4 shrink-0" />
                     <span className="flex flex-col items-start gap-0.5">
                       <span>深度清洗</span>
-                      <span className="text-[11px] opacity-50 leading-snug">（深度格式优化+单句成行，适用于专业文本分析）</span>
+                      <span className="text-[11px] opacity-50 leading-snug">（格式优化+单句成行，用于专业文本分析）</span>
                     </span>
                   </Button>
                   <Button
@@ -736,7 +736,7 @@ function CleanerPage() {
                     <Shield className="h-4 w-4 shrink-0" />
                     <span className="flex flex-col items-start gap-0.5">
                       <span>标准清洗</span>
-                      <span className="text-[11px] opacity-50 leading-snug">（字符规范+基础文段格式过滤，适用于通用文本预处理）</span>
+                      <span className="text-[11px] opacity-50 leading-snug">（字符+文段格式过滤，用于通用文本处理）</span>
                     </span>
                   </Button>
                   <Button
@@ -768,7 +768,7 @@ function CleanerPage() {
                     <Feather className="h-4 w-4 shrink-0" />
                     <span className="flex flex-col items-start gap-0.5">
                       <span>轻量清洗</span>
-                      <span className="text-[11px] opacity-50 leading-snug">（基础字符层级规范化，适用于日常文本阅览优化）</span>
+                      <span className="text-[11px] opacity-50 leading-snug">（字符层级规范化，用于日常文本阅览优化）</span>
                     </span>
                   </Button>
                 </div>
