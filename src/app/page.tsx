@@ -36,6 +36,7 @@ import {
   Shield,
   Feather,
   Eraser,
+  ArrowUp,
 } from 'lucide-react';
 
 /* ─── 清洗选项定义 ─── */
@@ -392,11 +393,35 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
 function CleanerPage() {
   const cleaner = useJapaneseCleaner();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const inputTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const outputTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
   const [optionsExpanded, setOptionsExpanded] = useState(true);
   const [dragOver, setDragOver] = useState(false);
   const [activeTab, setActiveTab] = useState('input');
   const [activePreset, setActivePreset] = useState<string | null>(null);
+  const [inputScrollable, setInputScrollable] = useState(false);
+  const [outputScrollable, setOutputScrollable] = useState(false);
+
+  // 检测输入 textarea 是否可滚动
+  useEffect(() => {
+    const el = inputTextareaRef.current;
+    if (!el) return;
+    const check = () => setInputScrollable(el.scrollTop > 0);
+    el.addEventListener('scroll', check);
+    check();
+    return () => el.removeEventListener('scroll', check);
+  }, [cleaner.inputText]);
+
+  // 检测输出 textarea 是否可滚动
+  useEffect(() => {
+    const el = outputTextareaRef.current;
+    if (!el) return;
+    const check = () => setOutputScrollable(el.scrollTop > 0);
+    el.addEventListener('scroll', check);
+    check();
+    return () => el.removeEventListener('scroll', check);
+  }, [cleaner.outputText]);
 
   useScrollReveal();
 
@@ -533,15 +558,26 @@ function CleanerPage() {
                   onDragLeave={handleDragLeave}
                 >
                   <Textarea
+                    ref={inputTextareaRef}
                     value={cleaner.inputText}
                     onChange={(e) => cleaner.setInputText(e.target.value)}
                     placeholder="在此粘贴或输入需要清洗的日语文本..."
-                    className="min-h-[280px] sm:min-h-[340px] resize-y border-0 bg-transparent text-sm leading-relaxed focus-visible:ring-0 focus-visible:border-0 placeholder:text-muted-foreground/40"
+                    className="min-h-[373px] sm:min-h-[453px] max-h-[373px] sm:max-h-[453px] resize-none overflow-y-auto border-0 bg-transparent text-sm leading-relaxed focus-visible:ring-0 focus-visible:border-0 placeholder:text-muted-foreground/40"
                   />
                   {dragOver && (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-primary/5">
                       <p className="text-sm text-primary">拖放文件到此处</p>
                     </div>
+                  )}
+                  {/* 回顶部按钮 */}
+                  {inputScrollable && (
+                    <button
+                      onClick={() => inputTextareaRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                      className="btn-press absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full bg-card border border-border shadow-sm text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                      title="回到顶部"
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </button>
                   )}
                 </div>
                 {cleaner.inputText && (
@@ -563,13 +599,24 @@ function CleanerPage() {
               </TabsContent>
 
               <TabsContent value="output" className="mt-3">
-                <div className="rounded-lg border border-border bg-card">
+                <div className="relative rounded-lg border border-border bg-card">
                   <Textarea
+                    ref={outputTextareaRef}
                     value={cleaner.outputText}
                     onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => cleaner.setOutputText(e.target.value)}
                     placeholder="清洗结果将在此处显示，您也可以直接编辑..."
-                    className="min-h-[280px] sm:min-h-[340px] resize-y border-0 bg-transparent text-sm leading-relaxed focus-visible:ring-0 placeholder:text-muted-foreground/40"
+                    className="min-h-[373px] sm:min-h-[453px] max-h-[373px] sm:max-h-[453px] resize-none overflow-y-auto border-0 bg-transparent text-sm leading-relaxed focus-visible:ring-0 placeholder:text-muted-foreground/40"
                   />
+                  {/* 回顶部按钮 */}
+                  {outputScrollable && (
+                    <button
+                      onClick={() => outputTextareaRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                      className="btn-press absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full bg-card border border-border shadow-sm text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+                      title="回到顶部"
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
                 {cleaner.outputText && (
                   <div className="mt-1.5 flex items-center justify-between">
