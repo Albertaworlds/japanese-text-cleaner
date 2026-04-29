@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import JSZip from 'jszip';
 import type { CleanOptions } from '@/lib/japanese-cleaner';
 import { DEFAULT_OPTIONS } from '@/lib/japanese-cleaner';
@@ -52,10 +52,7 @@ interface UseJapaneseCleanerReturn {
   clearBatchFiles: () => void;
   cleanAllFiles: () => Promise<void>;
   downloadAllAsZip: () => Promise<void>;
-  getActiveFileInputText: () => string;
-  setActiveFileInputText: (text: string) => void;
-  getActiveFileOutputText: () => string;
-  setActiveFileOutputText: (text: string) => void;
+  removeFileEntry: (index: number) => void;
   // 编码与进度
   uploadEncoding: UploadEncoding;
   setUploadEncoding: (enc: UploadEncoding) => void;
@@ -67,10 +64,76 @@ function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-async function readFileWithEncoding(file: File, encoding: UploadEncoding): Promise<string> {
+// ─── 编码自动检测 ───
+
+function detectEncoding(buffer: ArrayBuffer): 'utf-8' | 'shift_jis' {
+  const bytes = new Uint8Array(buffer);
+
+  // 1. UTF-8 BOM
+  if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+    return 'utf-8';
+  }
+
+  // 2. 尝试严格 UTF-8 解码
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    decoder.decode(buffer);
+    // 严格模式成功 = 有效 UTF-8
+    return 'utf-8';
+  } catch {
+    // 不是有效 UTF-8，尝试 ShiftJIS
+  }
+
+  // 3. 尝试 ShiftJIS 解码
+  try {
+    const sjisText = new TextDecoder('shift_jis', { fatal: false }).decode(buffer);
+    // 检查是否包含日文字符
+    if (/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(sjisText)) {
+      return 'shift_jis';
+    }
+  } catch {
+    // ignore
+  }
+
+  // 4. 默认 UTF-8
+  return 'utf-8';
+}
+
+// 自动检测编码并解码文件
+async function readFileWithAutoDetect(file: File): Promise<string> {
   const buffer = await file.arrayBuffer();
+  const encoding = detectEncoding(buffer);
   const decoder = new TextDecoder(encoding, { fatal: false });
   return decoder.decode(buffer);
+}
+
+// 使用指定编码解码文件（如果指定编码失败则自动检测）
+async function readFileWithEncoding(file: File, targetEnc: UploadEncoding): Promise<string> {
+  const buffer = await file.arrayBuffer();
+
+  // 先尝试用指定编码解码
+  try {
+    if (targetEnc === 'utf-8') {
+      // UTF-8 严格模式验证
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      const text = decoder.decode(buffer);
+      return text;
+    } else {
+      // ShiftJIS 解码
+      const decoder = new TextDecoder('shift_jis', { fatal: false });
+      const text = decoder.decode(buffer);
+      // 检查结果是否包含日文字符（验证解码成功）
+      if (/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF]/.test(text)) {
+        return text;
+      }
+      // 如果结果不包含日文，可能编码不匹配，回退自动检测
+    }
+  } catch {
+    // 指定编码解码失败，回退自动检测
+  }
+
+  // 回退：自动检测编码
+  return readFileWithAutoDetect(file);
 }
 
 export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
@@ -91,6 +154,12 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
   const [uploadEncoding, setUploadEncoding] = useState<UploadEncoding>('utf-8');
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+
+  // 用 ref 跟踪最新的 files 和 activeFileIndex，避免闭包陷阱
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  const activeFileIndexRef = useRef(activeFileIndex);
+  activeFileIndexRef.current = activeFileIndex;
 
   const setOption = useCallback(<K extends keyof CleanOptions>(key: K, value: CleanOptions[K]) => {
     setOptions(prev => ({ ...prev, [key]: value }));
@@ -224,40 +293,32 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
       setUploadProgress(Math.round(((i + 1) / total) * 100));
     }
 
-    setFiles(prev => {
-      const combined = [...prev, ...newEntries];
-      return combined.slice(0, 20);
-    });
+    // 计算新文件的起始索引
+    const currentFilesCount = filesRef.current.length;
 
-    // 设置第一个新文件为活跃文件
-    if (newEntries.length > 0) {
-      setActiveFileIndex(prev => {
-        if (prev === 0 && files.length === 0) {
-          setInputText(newEntries[0].originalText);
-          setOutputText('');
-          setStats(null);
-          return 0;
-        }
-        return prev;
-      });
-      if (files.length === 0) {
-        setActiveFileIndex(0);
-        setInputText(newEntries[0].originalText);
-        setOutputText('');
-        setStats(null);
-      }
-    }
+    // 合并到文件列表
+    setFiles(prev => [...prev, ...newEntries].slice(0, 20));
 
+    // 清空待上传列表和关闭导入卡片
     setPendingFiles([]);
     setBatchImportOpen(false);
     setError(null);
+
+    // 始终选中第一个新上传的文件
+    if (newEntries.length > 0) {
+      const firstNewIndex = currentFilesCount;
+      setActiveFileIndex(firstNewIndex);
+      setInputText(newEntries[0].originalText);
+      setOutputText(newEntries[0].cleanedText);
+      setStats(newEntries[0].stats);
+    }
 
     // 延迟重置进度条
     setTimeout(() => {
       setUploadProgress(0);
       setIsUploading(false);
     }, 500);
-  }, [pendingFiles, files, uploadEncoding]);
+  }, [pendingFiles, uploadEncoding]);
 
   const clearBatchFiles = useCallback(() => {
     setFiles([]);
@@ -268,37 +329,65 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     setPendingFiles([]);
   }, []);
 
-  // 获取当前活跃文件的输入文本
-  const getActiveFileInputText = useCallback(() => {
-    if (files.length === 0) return inputText;
-    return files[activeFileIndex]?.originalText ?? '';
-  }, [files, activeFileIndex, inputText]);
+  // 删除单个已上传的文件
+  const removeFileEntry = useCallback((index: number) => {
+    const currentFiles = filesRef.current;
+    const next = currentFiles.filter((_, i) => i !== index);
 
-  // 设置当前活跃文件的输入文本
-  const setActiveFileInputText = useCallback((text: string) => {
-    if (files.length > 0) {
-      setFiles(prev => prev.map((f, i) => i === activeFileIndex ? { ...f, originalText: text } : f));
+    // 计算新的活跃文件索引
+    let newIdx: number;
+    if (index < activeFileIndexRef.current) {
+      newIdx = activeFileIndexRef.current - 1;
+    } else if (index === activeFileIndexRef.current) {
+      newIdx = Math.min(activeFileIndexRef.current, next.length - 1);
+      newIdx = Math.max(0, newIdx);
+    } else {
+      newIdx = activeFileIndexRef.current;
     }
-    setInputText(text);
-  }, [files, activeFileIndex]);
 
-  // 获取当前活跃文件的输出文本
-  const getActiveFileOutputText = useCallback(() => {
-    if (files.length === 0) return outputText;
-    return files[activeFileIndex]?.cleanedText ?? '';
-  }, [files, activeFileIndex, outputText]);
+    // 更新文件列表和活跃索引
+    setFiles(next);
+    setActiveFileIndex(newIdx);
 
-  // 设置当前活跃文件的输出文本（手动编辑）
-  const setActiveFileOutputText = useCallback((text: string) => {
-    if (files.length > 0) {
-      setFiles(prev => prev.map((f, i) => i === activeFileIndex ? { ...f, cleanedText: text } : f));
+    // 更新显示文本
+    const entry = next[newIdx];
+    if (entry) {
+      setInputText(entry.originalText);
+      setOutputText(entry.cleanedText);
+      setStats(entry.stats);
+    } else {
+      setInputText('');
+      setOutputText('');
+      setStats(null);
     }
-    setOutputText(text);
-  }, [files, activeFileIndex]);
+  }, []);
 
-  // 批量清洗所有文件
+  // 切换活跃文件（由页面调用）
+  const handleSetActiveFileIndex = useCallback((index: number) => {
+    const entry = filesRef.current[index];
+    if (entry) {
+      // 先保存当前编辑到旧索引
+      const oldIdx = activeFileIndexRef.current;
+      if (oldIdx !== index) {
+        // 保存当前 inputText/outputText 到旧文件
+        setFiles(prev => prev.map((f, i) => {
+          if (i === oldIdx) {
+            return { ...f, originalText: inputText, cleanedText: outputText };
+          }
+          return f;
+        }));
+      }
+
+      setActiveFileIndex(index);
+      setInputText(entry.originalText);
+      setOutputText(entry.cleanedText);
+      setStats(entry.stats);
+    }
+  }, [inputText, outputText]);
+
   const cleanAllFiles = useCallback(async () => {
-    if (files.length === 0) {
+    const currentFiles = filesRef.current;
+    if (currentFiles.length === 0) {
       await clean();
       return;
     }
@@ -307,7 +396,7 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     setError(null);
 
     try {
-      const updatedFiles = [...files];
+      const updatedFiles = [...currentFiles];
       for (let i = 0; i < updatedFiles.length; i++) {
         const entry = updatedFiles[i];
         if (!entry.originalText.trim()) continue;
@@ -332,7 +421,8 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
       setFiles(updatedFiles);
 
       // 更新当前活跃文件的显示
-      const active = updatedFiles[activeFileIndex];
+      const activeIdx = activeFileIndexRef.current;
+      const active = updatedFiles[activeIdx];
       if (active) {
         setOutputText(active.cleanedText);
         setStats(active.stats);
@@ -343,14 +433,15 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     } finally {
       setIsCleaning(false);
     }
-  }, [files, options, activeFileIndex, clean]);
+  }, [options, clean]);
 
   // 批量导出为 ZIP
   const downloadAllAsZip = useCallback(async () => {
-    if (files.length === 0) return;
+    const currentFiles = filesRef.current;
+    if (currentFiles.length === 0) return;
 
     const zip = new JSZip();
-    for (const entry of files) {
+    for (const entry of currentFiles) {
       if (entry.cleanedText) {
         zip.file(`${entry.name}_cleaned.txt`, entry.cleanedText);
       }
@@ -365,13 +456,27 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }, [files]);
+  }, []);
 
   return {
     inputText,
-    setInputText: setActiveFileInputText,
+    setInputText: (text: string) => {
+      setInputText(text);
+      // 同步更新 files 中当前活跃文件
+      const idx = activeFileIndexRef.current;
+      if (filesRef.current.length > 0) {
+        setFiles(prev => prev.map((f, i) => i === idx ? { ...f, originalText: text } : f));
+      }
+    },
     outputText,
-    setOutputText: setActiveFileOutputText,
+    setOutputText: (text: string) => {
+      setOutputText(text);
+      // 同步更新 files 中当前活跃文件
+      const idx = activeFileIndexRef.current;
+      if (filesRef.current.length > 0) {
+        setFiles(prev => prev.map((f, i) => i === idx ? { ...f, cleanedText: text } : f));
+      }
+    },
     options,
     setOption,
     resetOptions,
@@ -385,7 +490,7 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     clearAll: files.length > 0 ? clearBatchFiles : clearAll,
     files,
     activeFileIndex,
-    setActiveFileIndex,
+    setActiveFileIndex: handleSetActiveFileIndex,
     batchImportOpen,
     setBatchImportOpen,
     pendingFiles,
@@ -395,10 +500,7 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     clearBatchFiles,
     cleanAllFiles,
     downloadAllAsZip,
-    getActiveFileInputText,
-    setActiveFileInputText,
-    getActiveFileOutputText,
-    setActiveFileOutputText,
+    removeFileEntry,
     uploadEncoding,
     setUploadEncoding,
     uploadProgress,

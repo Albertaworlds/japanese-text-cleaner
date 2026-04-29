@@ -407,6 +407,7 @@ function CleanerPage() {
   const [inputScrollable, setInputScrollable] = useState(false);
   const [outputScrollable, setOutputScrollable] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [fileSelectorOpen, setFileSelectorOpen] = useState(false);
 
   // 检测输入 textarea 是否可滚动
   useEffect(() => {
@@ -435,6 +436,14 @@ function CleanerPage() {
     document.addEventListener('click', handler);
     return () => document.removeEventListener('click', handler);
   }, [advancedOpen]);
+
+  // 点击外部关闭文件选择器
+  useEffect(() => {
+    if (!fileSelectorOpen) return;
+    const handler = () => setFileSelectorOpen(false);
+    document.addEventListener('click', handler);
+    return () => document.removeEventListener('click', handler);
+  }, [fileSelectorOpen]);
 
   useScrollReveal();
 
@@ -475,15 +484,7 @@ function CleanerPage() {
   }, [cleaner]);
 
   // 文件选择逻辑：切换活跃文件时同步 textarea
-  const handleFileSelect = useCallback((index: number) => {
-    // 先保存当前编辑到旧索引
-    cleaner.setActiveFileIndex(index);
-    const entry = cleaner.files[index];
-    if (entry) {
-      cleaner.setInputText(entry.originalText);
-      cleaner.setOutputText(entry.cleanedText);
-    }
-  }, [cleaner]);
+
 
   const charDiff = cleaner.stats
     ? cleaner.stats.originalLength - cleaner.stats.cleanedLength
@@ -535,11 +536,11 @@ function CleanerPage() {
                       <div className="relative">
                         <button
                           onClick={() => setAdvancedOpen(!advancedOpen)}
-                          className="btn-press flex h-7 items-center gap-1 px-2 rounded-full bg-muted/80 text-muted-foreground text-[11px] hover:bg-muted transition-colors"
-                          title="高级选项"
+                          className="btn-press flex h-7 items-center gap-1 px-3 rounded-full bg-muted/80 text-muted-foreground text-[11px] hover:bg-muted transition-colors whitespace-nowrap"
+                          title="编码格式选择"
                         >
                           <Settings2 className="h-3 w-3" />
-                          高级
+                          编码格式选择
                         </button>
                         {advancedOpen && (
                           <div className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-border bg-card shadow-lg z-20 py-1">
@@ -660,25 +661,49 @@ function CleanerPage() {
                   </TabsList>
                   {/* 文件选择器（批量模式时显示） */}
                   {cleaner.files.length > 0 && (
-                    <Select
-                      value={String(cleaner.activeFileIndex)}
-                      onValueChange={(val) => handleFileSelect(Number(val))}
-                    >
-                      <SelectTrigger className="h-7 w-[140px] sm:w-[180px] text-xs">
-                        <FileText className="h-3 w-3 mr-1 shrink-0 text-primary/60" />
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {cleaner.files.map((f, i) => (
-                          <SelectItem key={f.id} value={String(i)} className="text-xs">
-                            <span className="flex items-center gap-1.5">
-                              {f.name}
-                              {f.cleaned && <Check className="h-3 w-3 text-primary" />}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="relative" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => setFileSelectorOpen(!fileSelectorOpen)}
+                        className="btn-press flex h-7 items-center gap-1.5 px-2.5 rounded-md border border-border bg-background text-xs hover:bg-muted transition-colors max-w-[180px]"
+                      >
+                        <FileText className="h-3 w-3 shrink-0 text-primary/60" />
+                        <span className="truncate">{cleaner.files[cleaner.activeFileIndex]?.name ?? '选择文件'}</span>
+                        <ChevronDown className="h-3 w-3 shrink-0 ml-auto text-muted-foreground" />
+                      </button>
+                      {fileSelectorOpen && (
+                        <div className="absolute left-0 top-full mt-1 w-52 rounded-lg border border-border bg-card shadow-lg z-30 py-1 max-h-60 overflow-y-auto">
+                          {cleaner.files.map((f, i) => (
+                            <div
+                              key={f.id}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer hover:bg-muted transition-colors group ${
+                                i === cleaner.activeFileIndex ? 'bg-muted/50 font-medium' : ''
+                              }`}
+                              onClick={() => {
+                                cleaner.setActiveFileIndex(i);
+                                setFileSelectorOpen(false);
+                              }}
+                            >
+                              <FileText className="h-3 w-3 shrink-0 text-muted-foreground" />
+                              <span className="truncate flex-1">{f.name}</span>
+                              {f.cleaned && <Check className="h-3 w-3 text-primary shrink-0" />}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  cleaner.removeFileEntry(i);
+                                  if (cleaner.files.length <= 1) {
+                                    setFileSelectorOpen(false);
+                                  }
+                                }}
+                                className="opacity-0 group-hover:opacity-100 shrink-0 p-0.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-all"
+                                title="删除此文件"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
