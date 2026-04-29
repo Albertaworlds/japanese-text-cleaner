@@ -372,7 +372,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
             <p className="text-base sm:text-lg text-muted-foreground">
               一键清洗日语TXT文本
             </p>
-            <p className="text-xs sm:text-sm text-muted-foreground/50 font-mono tracking-wider text-center break-all">
+            <p className="text-base sm:text-lg text-muted-foreground/70" style={{ fontFamily: '"Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif' }}>
               ワンタップで日本語テキストをクリーニング
             </p>
           </div>
