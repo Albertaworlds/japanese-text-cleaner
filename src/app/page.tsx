@@ -37,6 +37,8 @@ import {
   Feather,
   Eraser,
   ArrowUp,
+  X,
+  PackageOpen,
 } from 'lucide-react';
 
 /* ─── 清洗选项定义 ─── */
@@ -393,6 +395,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }) {
 function CleanerPage() {
   const cleaner = useJapaneseCleaner();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const batchFileInputRef = useRef<HTMLInputElement>(null);
   const inputTextareaRef = useRef<HTMLTextAreaElement>(null);
   const outputTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [copied, setCopied] = useState(false);
@@ -461,6 +464,17 @@ function CleanerPage() {
     cleaner.setInputText(SAMPLE_TEXT);
   }, [cleaner]);
 
+  // 文件选择逻辑：切换活跃文件时同步 textarea
+  const handleFileSelect = useCallback((index: number) => {
+    // 先保存当前编辑到旧索引
+    cleaner.setActiveFileIndex(index);
+    const entry = cleaner.files[index];
+    if (entry) {
+      cleaner.setInputText(entry.originalText);
+      cleaner.setOutputText(entry.cleanedText);
+    }
+  }, [cleaner]);
+
   const charDiff = cleaner.stats
     ? cleaner.stats.originalLength - cleaner.stats.cleanedLength
     : 0;
@@ -489,26 +503,122 @@ function CleanerPage() {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           {/* 左侧：输入输出区域 */}
           <div className="flex-1 space-y-4 min-w-0">
+
+            {/* 批量导入卡片 */}
+            {cleaner.batchImportOpen && (
+              <div className="rounded-lg border border-dashed border-primary/40 bg-primary/5 overflow-hidden animate-in slide-in-from-top-2 duration-200">
+                <div
+                  className="relative min-h-[93px] sm:min-h-[113px] flex flex-col items-center justify-center gap-2 p-4 cursor-pointer"
+                  onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const droppedFiles = Array.from(e.dataTransfer.files);
+                    cleaner.addPendingFiles(droppedFiles);
+                  }}
+                  onClick={() => batchFileInputRef.current?.click()}
+                >
+                  <p className="text-sm text-muted-foreground">拖放TXT文件到此处，或点击选择文件</p>
+                  <p className="text-xs text-muted-foreground/50">最多支持20个文件</p>
+
+                  {/* 已添加的文件列表 */}
+                  {cleaner.pendingFiles.length > 0 && (
+                    <div className="w-full mt-2 space-y-1" onClick={(e) => e.stopPropagation()}>
+                      {cleaner.pendingFiles.map((f, i) => (
+                        <div key={i} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-md bg-background/60 border border-dashed border-border/60">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="h-3.5 w-3.5 shrink-0 text-primary/60" />
+                            <span className="text-xs text-muted-foreground truncate">{f.name}</span>
+                            <span className="text-[10px] text-muted-foreground/40 shrink-0">
+                              {(f.size / 1024).toFixed(1)}KB
+                            </span>
+                          </div>
+                          <button
+                            onClick={() => cleaner.removePendingFile(i)}
+                            className="shrink-0 h-5 w-5 flex items-center justify-center rounded-full hover:bg-destructive/10 text-muted-foreground/50 hover:text-destructive transition-colors"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* 右下角一键上传按钮 */}
+                  {cleaner.pendingFiles.length > 0 && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        cleaner.confirmBatchUpload();
+                      }}
+                      disabled={cleaner.isCleaning}
+                      className="btn-press absolute right-4 bottom-4 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
+                      title="确认上传"
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </button>
+                  )}
+
+                  <input
+                    ref={batchFileInputRef}
+                    type="file"
+                    accept=".txt,text/plain"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const fileList = e.target.files ? Array.from(e.target.files) : [];
+                      cleaner.addPendingFiles(fileList);
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <div className="flex items-center justify-between gap-2">
-                <TabsList>
-                  <TabsTrigger value="input" className="text-sm">
-                    输入
-                    {cleaner.inputText && (
-                      <Badge variant="secondary" className="ml-1.5 text-xs px-1.5 py-0">
-                        {cleaner.inputText.length.toLocaleString()}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger value="output" className="text-sm">
-                    输出
-                    {cleaner.outputText && (
-                      <Badge variant="secondary" className="ml-1.5 text-xs px-1.5 py-0">
-                        {cleaner.outputText.length.toLocaleString()}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                </TabsList>
+                <div className="flex items-center gap-2">
+                  <TabsList>
+                    <TabsTrigger value="input" className="text-sm">
+                      输入
+                      {cleaner.inputText && (
+                        <Badge variant="secondary" className="ml-1.5 text-xs px-1.5 py-0">
+                          {cleaner.inputText.length.toLocaleString()}
+                        </Badge>
+                      )}
+                    </TabsTrigger>
+                    <TabsTrigger value="output" className="text-sm">
+                      输出
+                      {cleaner.outputText && (
+                        <Badge variant="secondary" className="ml-1.5 text-xs px-1.5 py-0">
+                          {cleaner.outputText.length.toLocaleString()}
+                        </Badge>
+                      )}
+                    </TabsTrigger>
+                  </TabsList>
+                  {/* 文件选择器（批量模式时显示） */}
+                  {cleaner.files.length > 0 && (
+                    <Select
+                      value={String(cleaner.activeFileIndex)}
+                      onValueChange={(val) => handleFileSelect(Number(val))}
+                    >
+                      <SelectTrigger className="h-7 w-[140px] sm:w-[180px] text-xs">
+                        <FileText className="h-3 w-3 mr-1 shrink-0 text-primary/60" />
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cleaner.files.map((f, i) => (
+                          <SelectItem key={f.id} value={String(i)} className="text-xs">
+                            <span className="flex items-center gap-1.5">
+                              {f.name}
+                              {f.cleaned && <Check className="h-3 w-3 text-primary" />}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
                 <div className="flex items-center gap-1.5">
                   <Button
                     variant="ghost"
@@ -523,17 +633,18 @@ function CleanerPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => cleaner.setBatchImportOpen(!cleaner.batchImportOpen)}
                       disabled={cleaner.isCleaning}
-                      className="btn-press h-7 text-xs text-muted-foreground hover:text-foreground"
+                      className={`btn-press h-7 text-xs hover:text-foreground ${cleaner.batchImportOpen ? 'text-primary' : 'text-muted-foreground'}`}
                     >
                       <Upload className="mr-1 h-3 w-3" />
                       上传
                     </Button>
                     <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1 px-2 py-1 rounded bg-foreground text-background text-[11px] whitespace-nowrap opacity-0 group-hover/upload:opacity-100 transition-opacity duration-200 pointer-events-none z-10">
-                      暂仅支持txt格式文件
+                      批量上传TXT文件
                     </div>
                   </div>
+                  {/* 隐藏的单文件上传input保留兼容 */}
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -664,7 +775,7 @@ function CleanerPage() {
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" />
-                    开始清洗
+                    {cleaner.files.length > 1 ? '批量清洗' : '开始清洗'}
                   </>
                 )}
               </Button>
@@ -676,9 +787,9 @@ function CleanerPage() {
                 className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                全部清空
+                {cleaner.files.length > 1 ? '清空全部' : '全部清空'}
               </Button>
-              {cleaner.outputText && (
+              {cleaner.outputText && cleaner.files.length <= 1 && (
                 <>
                   <Button
                     variant="outline"
@@ -699,6 +810,28 @@ function CleanerPage() {
                     导出为TXT
                   </Button>
                 </>
+              )}
+              {cleaner.files.length > 1 && cleaner.files.some(f => f.cleaned) && (
+                <Button
+                  variant="outline"
+                  size="default"
+                  onClick={cleaner.downloadAllAsZip}
+                  className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
+                >
+                  <PackageOpen className="h-3.5 w-3.5" />
+                  批量导出ZIP
+                </Button>
+              )}
+              {cleaner.files.length > 1 && cleaner.outputText && (
+                <Button
+                  variant="outline"
+                  size="default"
+                  onClick={handleCopy}
+                  className="btn-press gap-1.5 text-sm text-muted-foreground hover:text-foreground rounded-lg"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? '已复制' : '复制当前'}
+                </Button>
               )}
             </div>
 
