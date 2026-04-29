@@ -315,31 +315,42 @@ function removeBracketContentFromText(
  */
 function sentencePerLineFormat(text: string): string {
   // 单句成行逻辑：
-  // 1. 先将非句末的换行合并（句中换行 → 拉到同一行）
+  // 1. 先将连接性标点后的换行合并（句中换行 → 拉到同一行）
+  //    仅当当前行以连接性标点（、, ・）结尾时才合并下一行，
+  //    避免将标题、作者名等独立行错误合并
   // 2. 再在句末标点后插入换行
+  // 注意：空行视为段落边界，不跨空行合并
   const lines = text.split('\n');
 
-  // Phase 1: 合并非句末换行
-  // 如果当前行不以句末标点（或闭引号紧跟句末标点）结尾，且下一行非空，则合并
+  // 连接性标点：表示句子未结束，下一行应合并
+  const CONNECTING_MARKS = new Set([
+    '\u3001', // 、
+    ',',      // 半角逗号
+    '\uFF0C', // ，全角逗号
+    '\u30FB', // ・
+  ]);
+
+  // Phase 1: 合并连接性标点后的换行
+  // 仅当前行以连接性标点结尾时，才将下一行合并上来
   const mergedLines: string[] = [];
   let i = 0;
   while (i < lines.length) {
     let current = lines[i];
-    // 如果当前行为空，直接保留
+    // 如果当前行为空，直接保留（段落边界）
     if (current.trim() === '') {
       mergedLines.push('');
       i++;
       continue;
     }
-    // 尝试将后续非空行合并到当前行（如果当前行不在句末）
+    // 尝试将后续非空行合并到当前行（仅当以连接性标点结尾时）
     let j = i + 1;
     while (j < lines.length) {
       const nextLine = lines[j];
-      // 如果下一行为空行，说明段落结束，不再合并
+      // 空行 = 段落边界，不再合并
       if (nextLine.trim() === '') break;
-      // 检查当前行是否以句末标点结尾（可能紧跟闭引号）
-      if (endsWithSentenceEnd(current)) break;
-      // 当前行不在句末，合并下一行
+      // 仅当前行以连接性标点结尾时才合并下一行
+      if (!endsWithConnectingMark(current, CONNECTING_MARKS)) break;
+      // 合并
       current += nextLine;
       j++;
     }
@@ -386,6 +397,27 @@ function endsWithSentenceEnd(line: string): boolean {
   if (k < 0) return false;
   // 检查闭引号前的字符是否是句末标点
   return SENTENCE_END_MARKS.has(chars[k]);
+}
+
+/**
+ * 判断一行文本是否以连接性标点结尾
+ * 连接性标点表示句子未结束，下一行应合并到当前行
+ * 同样考虑闭引号的情况：如「舞い、」→ 」后是、
+ */
+function endsWithConnectingMark(line: string, marks: Set<string>): boolean {
+  const trimmed = line.trimEnd();
+  if (trimmed.length === 0) return false;
+  const chars = [...trimmed];
+  // 从后往前扫描
+  let k = chars.length - 1;
+  const closeQuoteSet = new Set(['\u300D', '\u300F']); // 」 』
+  // 跳过末尾的闭引号
+  while (k >= 0 && closeQuoteSet.has(chars[k])) {
+    k--;
+  }
+  if (k < 0) return false;
+  // 检查闭引号前（或末尾）的字符是否是连接性标点
+  return marks.has(chars[k]);
 }
 
 /**
@@ -601,7 +633,15 @@ export function cleanJapaneseText(
     if (text !== before) appliedRules.push('删除空格');
   }
 
-  // 15. 移除空行
+  // 15. 单句成行：合并连接性标点后的换行 + 在句末标点后换行
+  // 放在空行删除之前执行，利用空行作为段落边界判断
+  if (opts.sentencePerLine) {
+    const before = text;
+    text = sentencePerLineFormat(text);
+    if (text !== before) appliedRules.push('单句成行');
+  }
+
+  // 16. 移除空行（在单句成行之后执行，避免丢失段落边界信息）
   if (opts.removeAllBlankLines) {
     const before = text;
     text = text.replace(/\n\s*\n/g, '\n');
@@ -610,14 +650,6 @@ export function cleanJapaneseText(
     const before = text;
     text = text.replace(/\n{3,}/g, '\n\n');
     if (text !== before) appliedRules.push('移除多余空行');
-  }
-
-  // 16. 单句成行：合并非句末换行 + 在句末标点后换行
-  // 放在所有文本规范化之后，此时文本已初步清洗，便于判断断句位置
-  if (opts.sentencePerLine) {
-    const before = text;
-    text = sentencePerLineFormat(text);
-    if (text !== before) appliedRules.push('单句成行');
   }
 
   return {
