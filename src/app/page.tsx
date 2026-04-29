@@ -39,6 +39,7 @@ import {
   ArrowUp,
   X,
   PackageOpen,
+  FileCode2,
 } from 'lucide-react';
 
 /* ─── 清洗选项定义 ─── */
@@ -405,6 +406,7 @@ function CleanerPage() {
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [inputScrollable, setInputScrollable] = useState(false);
   const [outputScrollable, setOutputScrollable] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   // 检测输入 textarea 是否可滚动
   useEffect(() => {
@@ -425,6 +427,14 @@ function CleanerPage() {
     check();
     return () => el.removeEventListener('scroll', check);
   }, [cleaner.outputText]);
+
+  // 点击外部关闭高级选项下拉
+  useEffect(() => {
+    if (!advancedOpen) return;
+    const handler = () => setAdvancedOpen(false);
+    document.addEventListener('click', handler);
+    return () => document.removeEventListener('click', handler);
+  }, [advancedOpen]);
 
   useScrollReveal();
 
@@ -506,9 +516,9 @@ function CleanerPage() {
 
             {/* 批量导入卡片 */}
             {cleaner.batchImportOpen && (
-              <div className="rounded-lg border border-dashed border-primary/40 bg-primary/5 overflow-hidden animate-in slide-in-from-top-2 duration-200">
+              <div className="relative rounded-lg border border-dashed border-primary/30 bg-primary/[0.03] overflow-hidden animate-in slide-in-from-top-2 duration-200">
                 <div
-                  className="relative min-h-[93px] sm:min-h-[113px] flex flex-col items-center justify-center gap-2 p-4 cursor-pointer"
+                  className="relative min-h-[93px] sm:min-h-[113px] flex flex-col items-center justify-center gap-2 p-4 pt-10 cursor-pointer"
                   onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   onDrop={(e) => {
                     e.preventDefault();
@@ -518,12 +528,66 @@ function CleanerPage() {
                   }}
                   onClick={() => batchFileInputRef.current?.click()}
                 >
+                  {/* 右上角按钮组 */}
+                  {cleaner.pendingFiles.length > 0 && (
+                    <div className="absolute top-2.5 right-3 flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      {/* 高级选项按钮 */}
+                      <div className="relative">
+                        <button
+                          onClick={() => setAdvancedOpen(!advancedOpen)}
+                          className="btn-press flex h-7 items-center gap-1 px-2 rounded-full bg-muted/80 text-muted-foreground text-[11px] hover:bg-muted transition-colors"
+                          title="高级选项"
+                        >
+                          <Settings2 className="h-3 w-3" />
+                          高级
+                        </button>
+                        {advancedOpen && (
+                          <div className="absolute right-0 top-full mt-1 w-44 rounded-lg border border-border bg-card shadow-lg z-20 py-1">
+                            <button
+                              onClick={() => {
+                                cleaner.setUploadEncoding('shift_jis');
+                                setAdvancedOpen(false);
+                              }}
+                              className="w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors flex items-center gap-2"
+                            >
+                              <FileCode2 className="h-3.5 w-3.5 text-muted-foreground" />
+                              转为ShiftJIS编码
+                              {cleaner.uploadEncoding === 'shift_jis' && <Check className="h-3 w-3 text-primary ml-auto" />}
+                            </button>
+                            <button
+                              onClick={() => {
+                                cleaner.setUploadEncoding('utf-8');
+                                setAdvancedOpen(false);
+                              }}
+                              className="w-full text-left px-3 py-2 text-xs hover:bg-muted transition-colors flex items-center gap-2"
+                            >
+                              <FileCode2 className="h-3.5 w-3.5 text-muted-foreground" />
+                              转为UTF-8编码
+                              {cleaner.uploadEncoding === 'utf-8' && <Check className="h-3 w-3 text-primary ml-auto" />}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      {/* 一键上传按钮 */}
+                      <button
+                        onClick={() => {
+                          cleaner.confirmBatchUpload();
+                        }}
+                        disabled={cleaner.isUploading}
+                        className="btn-press flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
+                        title="确认上传"
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+
                   <p className="text-sm text-muted-foreground">拖放TXT文件到此处，或点击选择文件</p>
                   <p className="text-xs text-muted-foreground/50">最多支持20个文件</p>
 
                   {/* 已添加的文件列表 */}
                   {cleaner.pendingFiles.length > 0 && (
-                    <div className="w-full mt-2 space-y-1" onClick={(e) => e.stopPropagation()}>
+                    <div className="w-full mt-2 space-y-1">
                       {cleaner.pendingFiles.map((f, i) => (
                         <div key={i} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-md bg-background/60 border border-dashed border-border/60">
                           <div className="flex items-center gap-2 min-w-0">
@@ -534,7 +598,10 @@ function CleanerPage() {
                             </span>
                           </div>
                           <button
-                            onClick={() => cleaner.removePendingFile(i)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              cleaner.removePendingFile(i);
+                            }}
                             className="shrink-0 h-5 w-5 flex items-center justify-center rounded-full hover:bg-destructive/10 text-muted-foreground/50 hover:text-destructive transition-colors"
                           >
                             <X className="h-3 w-3" />
@@ -542,21 +609,6 @@ function CleanerPage() {
                         </div>
                       ))}
                     </div>
-                  )}
-
-                  {/* 右下角一键上传按钮 */}
-                  {cleaner.pendingFiles.length > 0 && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        cleaner.confirmBatchUpload();
-                      }}
-                      disabled={cleaner.isCleaning}
-                      className="btn-press absolute right-4 bottom-4 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md hover:bg-primary/90 transition-colors"
-                      title="确认上传"
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </button>
                   )}
 
                   <input
@@ -572,6 +624,16 @@ function CleanerPage() {
                     }}
                   />
                 </div>
+
+                {/* 上传进度条 */}
+                {(cleaner.isUploading || cleaner.uploadProgress > 0) && (
+                  <div className="h-[3px] w-full bg-transparent">
+                    <div
+                      className="h-full bg-foreground/80 transition-all duration-300 ease-out"
+                      style={{ width: `${cleaner.uploadProgress}%` }}
+                    />
+                  </div>
+                )}
               </div>
             )}
 

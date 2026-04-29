@@ -21,6 +21,8 @@ export interface FileEntry {
   cleaned: boolean;
 }
 
+export type UploadEncoding = 'utf-8' | 'shift_jis';
+
 interface UseJapaneseCleanerReturn {
   inputText: string;
   setInputText: (text: string) => void;
@@ -54,10 +56,21 @@ interface UseJapaneseCleanerReturn {
   setActiveFileInputText: (text: string) => void;
   getActiveFileOutputText: () => string;
   setActiveFileOutputText: (text: string) => void;
+  // 编码与进度
+  uploadEncoding: UploadEncoding;
+  setUploadEncoding: (enc: UploadEncoding) => void;
+  uploadProgress: number;
+  isUploading: boolean;
 }
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+async function readFileWithEncoding(file: File, encoding: UploadEncoding): Promise<string> {
+  const buffer = await file.arrayBuffer();
+  const decoder = new TextDecoder(encoding, { fatal: false });
+  return decoder.decode(buffer);
 }
 
 export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
@@ -73,6 +86,11 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
   const [activeFileIndex, setActiveFileIndex] = useState(0);
   const [batchImportOpen, setBatchImportOpen] = useState(false);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+
+  // 编码与进度
+  const [uploadEncoding, setUploadEncoding] = useState<UploadEncoding>('utf-8');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
 
   const setOption = useCallback(<K extends keyof CleanOptions>(key: K, value: CleanOptions[K]) => {
     setOptions(prev => ({ ...prev, [key]: value }));
@@ -121,13 +139,13 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     }
 
     try {
-      const text = await file.text();
+      const text = await readFileWithEncoding(file, uploadEncoding);
       setInputText(text);
       setError(null);
     } catch {
       setError('文件读取失败');
     }
-  }, []);
+  }, [uploadEncoding]);
 
   const copyToClipboard = useCallback(async (): Promise<boolean> => {
     if (!outputText) return false;
@@ -182,10 +200,16 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
   const confirmBatchUpload = useCallback(async () => {
     if (pendingFiles.length === 0) return;
 
+    setIsUploading(true);
+    setUploadProgress(0);
+
     const newEntries: FileEntry[] = [];
-    for (const f of pendingFiles) {
+    const total = pendingFiles.length;
+
+    for (let i = 0; i < total; i++) {
+      const f = pendingFiles[i];
       try {
-        const text = await f.text();
+        const text = await readFileWithEncoding(f, uploadEncoding);
         newEntries.push({
           id: generateId(),
           name: f.name.replace(/\.txt$/i, ''),
@@ -197,6 +221,7 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
       } catch {
         // skip unreadable files
       }
+      setUploadProgress(Math.round(((i + 1) / total) * 100));
     }
 
     setFiles(prev => {
@@ -207,7 +232,6 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     // 设置第一个新文件为活跃文件
     if (newEntries.length > 0) {
       setActiveFileIndex(prev => {
-        // 如果之前没有文件，选中第一个新文件
         if (prev === 0 && files.length === 0) {
           setInputText(newEntries[0].originalText);
           setOutputText('');
@@ -216,7 +240,6 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
         }
         return prev;
       });
-      // 如果之前没有文件
       if (files.length === 0) {
         setActiveFileIndex(0);
         setInputText(newEntries[0].originalText);
@@ -228,7 +251,13 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     setPendingFiles([]);
     setBatchImportOpen(false);
     setError(null);
-  }, [pendingFiles, files]);
+
+    // 延迟重置进度条
+    setTimeout(() => {
+      setUploadProgress(0);
+      setIsUploading(false);
+    }, 500);
+  }, [pendingFiles, files, uploadEncoding]);
 
   const clearBatchFiles = useCallback(() => {
     setFiles([]);
@@ -270,7 +299,6 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
   // 批量清洗所有文件
   const cleanAllFiles = useCallback(async () => {
     if (files.length === 0) {
-      // 没有批量文件，执行单文件清洗
       await clean();
       return;
     }
@@ -371,5 +399,9 @@ export function useJapaneseCleaner(): UseJapaneseCleanerReturn {
     setActiveFileInputText,
     getActiveFileOutputText,
     setActiveFileOutputText,
+    uploadEncoding,
+    setUploadEncoding,
+    uploadProgress,
+    isUploading,
   };
 }
