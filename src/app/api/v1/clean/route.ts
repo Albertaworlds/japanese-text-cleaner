@@ -88,7 +88,8 @@ function validateApiKey(request: NextRequest): boolean {
 /* ─── 合并选项 ─── */
 
 function resolveOptions(preset?: string, options?: Partial<CleanOptions>): CleanOptions {
-  const base = (preset && PRESETS[preset]) ? PRESETS[preset] : DEFAULT_OPTIONS;
+  const resolvedPreset = preset || 'deep';
+  const base = PRESETS[resolvedPreset] ? PRESETS[resolvedPreset] : PRESETS.deep;
   return { ...DEFAULT_OPTIONS, ...base, ...options } as CleanOptions;
 }
 
