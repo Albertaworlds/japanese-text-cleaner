@@ -1,363 +1,292 @@
-# projects
+# 日语文本清洗工具
 
-这是一个基于 [Next.js 16](https://nextjs.org) + [shadcn/ui](https://ui.shadcn.com) 的全栈应用项目，由扣子编程 CLI 创建。
+自動的に未クリーニングの日本語テキストを整形するWebアプリケーション。Unicode正規化、全角半角変換、空白正規化、句点統一など16種類のクリーニングルールを搭載。
 
-## 快速开始
+**[English](#english) | [中文](#中文)**
 
-### 启动开发服务器
+---
 
-```bash
-coze dev
-```
+## 中文
 
-启动后，在浏览器中打开 [http://localhost:5000](http://localhost:5000) 查看应用。
+### 功能概览
 
-开发服务器支持热更新，修改代码后页面会自动刷新。
+- **16 步 Pipeline 清洗引擎**：Unicode 正规化 → 全角半角 → 片假名 → 引号状态机 → 括号 → 标点 → 单句成行 → 空行处理等，按严格顺序执行
+- **三种清洗模式**：深度清洗（专业文本分析）、标准清洗（通用文本处理）、轻量清洗（日常阅览优化）
+- **批量文件处理**：支持拖放上传多个 TXT 文件，一键批量清洗，JSZip 压缩打包导出
+- **编码自动检测**：自动识别 UTF-8 / ShiftJIS / EUC-JP 编码，也支持手动指定
+- **API 服务**：提供 `POST /api/v1/clean` 接口，固定深度清洗模式，可集成至 Agent 或工作流
+- **API Key 鉴权**：支持 Bearer Token 和 Query Parameter 两种鉴权方式
 
-### 构建生产版本
+### 在线体验
 
-```bash
-coze build
-```
+访问部署地址即可使用，无需安装。
 
-### 启动生产服务器
+### 本地开发
 
-```bash
-coze start
-```
-
-## 项目结构
-
-```
-src/
-├── app/                      # Next.js App Router 目录
-│   ├── layout.tsx           # 根布局组件
-│   ├── page.tsx             # 首页
-│   ├── globals.css          # 全局样式（包含 shadcn 主题变量）
-│   └── [route]/             # 其他路由页面
-├── components/              # React 组件目录
-│   └── ui/                  # shadcn/ui 基础组件（优先使用）
-│       ├── button.tsx
-│       ├── card.tsx
-│       └── ...
-├── lib/                     # 工具函数库
-│   └── utils.ts            # cn() 等工具函数
-└── hooks/                   # 自定义 React Hooks（可选）
-
-server/
-├── index.ts                 # 自定义服务器入口
-├── tsconfig.json           # Server TypeScript 配置
-└── dist/                    # 编译输出目录（自动生成）
-```
-
-## 核心开发规范
-
-### 1. 组件开发
-
-**优先使用 shadcn/ui 基础组件**
-
-本项目已预装完整的 shadcn/ui 组件库，位于 `src/components/ui/` 目录。开发时应优先使用这些组件作为基础：
-
-```tsx
-// ✅ 推荐：使用 shadcn 基础组件
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-
-export default function MyComponent() {
-  return (
-    <Card>
-      <CardHeader>标题</CardHeader>
-      <CardContent>
-        <Input placeholder="输入内容" />
-        <Button>提交</Button>
-      </CardContent>
-    </Card>
-  );
-}
-```
-
-**可用的 shadcn 组件清单**
-
-- 表单：`button`, `input`, `textarea`, `select`, `checkbox`, `radio-group`, `switch`, `slider`
-- 布局：`card`, `separator`, `tabs`, `accordion`, `collapsible`, `scroll-area`
-- 反馈：`alert`, `alert-dialog`, `dialog`, `toast`, `sonner`, `progress`
-- 导航：`dropdown-menu`, `menubar`, `navigation-menu`, `context-menu`
-- 数据展示：`table`, `avatar`, `badge`, `hover-card`, `tooltip`, `popover`
-- 其他：`calendar`, `command`, `carousel`, `resizable`, `sidebar`
-
-详见 `src/components/ui/` 目录下的具体组件实现。
-
-### 2. 路由开发
-
-Next.js 使用文件系统路由，在 `src/app/` 目录下创建文件夹即可添加路由：
+**前置要求**：Node.js 20+、pnpm 9+
 
 ```bash
-# 创建新路由 /about
-src/app/about/page.tsx
+# 克隆仓库
+git clone https://github.com/<your-username>/japanese-text-cleaner.git
+cd japanese-text-cleaner
 
-# 创建动态路由 /posts/[id]
-src/app/posts/[id]/page.tsx
-
-# 创建路由组（不影响 URL）
-src/app/(marketing)/about/page.tsx
-
-# 创建 API 路由
-src/app/api/users/route.ts
-```
-
-**页面组件示例**
-
-```tsx
-// src/app/about/page.tsx
-import { Button } from '@/components/ui/button';
-
-export const metadata = {
-  title: '关于我们',
-  description: '关于页面描述',
-};
-
-export default function AboutPage() {
-  return (
-    <div>
-      <h1>关于我们</h1>
-      <Button>了解更多</Button>
-    </div>
-  );
-}
-```
-
-**动态路由示例**
-
-```tsx
-// src/app/posts/[id]/page.tsx
-export default async function PostPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-
-  return <div>文章 ID: {id}</div>;
-}
-```
-
-**API 路由示例**
-
-```tsx
-// src/app/api/users/route.ts
-import { NextResponse } from 'next/server';
-
-export async function GET() {
-  return NextResponse.json({ users: [] });
-}
-
-export async function POST(request: Request) {
-  const body = await request.json();
-  return NextResponse.json({ success: true });
-}
-```
-
-### 3. 依赖管理
-
-**必须使用 pnpm 管理依赖**
-
-```bash
-# ✅ 安装依赖
+# 安装依赖
 pnpm install
 
-# ✅ 添加新依赖
-pnpm add package-name
-
-# ✅ 添加开发依赖
-pnpm add -D package-name
-
-# ❌ 禁止使用 npm 或 yarn
-# npm install  # 错误！
-# yarn add     # 错误！
+# 启动开发服务（端口 5000）
+pnpm dev
 ```
 
-项目已配置 `preinstall` 脚本，使用其他包管理器会报错。
+### 生产构建
 
-### 4. 样式开发
-
-**使用 Tailwind CSS v4**
-
-本项目使用 Tailwind CSS v4 进行样式开发，并已配置 shadcn 主题变量。
-
-```tsx
-// 使用 Tailwind 类名
-<div className="flex items-center gap-4 p-4 rounded-lg bg-background">
-  <Button className="bg-primary text-primary-foreground">
-    主要按钮
-  </Button>
-</div>
-
-// 使用 cn() 工具函数合并类名
-import { cn } from '@/lib/utils';
-
-<div className={cn(
-  "base-class",
-  condition && "conditional-class",
-  className
-)}>
-  内容
-</div>
+```bash
+pnpm build
+pnpm start
 ```
 
-**主题变量**
+### 环境变量
 
-主题变量定义在 `src/app/globals.css` 中，支持亮色/暗色模式：
+复制 `.env.example` 为 `.env.local`：
 
-- `--background`, `--foreground`
-- `--primary`, `--primary-foreground`
-- `--secondary`, `--secondary-foreground`
-- `--muted`, `--muted-foreground`
-- `--accent`, `--accent-foreground`
-- `--destructive`, `--destructive-foreground`
-- `--border`, `--input`, `--ring`
+```bash
+cp .env.example .env.local
+```
 
-### 5. 表单开发
+| 变量 | 说明 | 默认值 |
+|------|------|--------|
+| `CLEAN_API_KEY` | v1 API 鉴权密钥，留空关闭鉴权 | 空 |
+| `PORT` | 服务端口 | `5000` |
+| `COZE_PROJECT_ENV` | 运行环境 `DEV` / `PROD` | `DEV` |
 
-推荐使用 `react-hook-form` + `zod` 进行表单开发：
+### 项目结构
 
-```tsx
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+```
+├── docs/                        # 文档
+│   └── skill-japanese-text-cleaner.md   # 通用设计 Skill
+├── scripts/                     # 构建/启动脚本
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── clean/route.ts          # 前端清洗 API
+│   │   │   └── v1/clean/route.ts       # Agent 专用 API（固定深度清洗）
+│   │   ├── layout.tsx
+│   │   ├── page.tsx                    # 主页面
+│   │   └── globals.css
+│   ├── components/ui/           # shadcn/ui 组件库
+│   ├── hooks/
+│   │   ├── use-japanese-cleaner.ts     # 清洗逻辑 Hook
+│   │   └── use-mobile.ts
+│   ├── lib/
+│   │   ├── japanese-cleaner.ts         # 核心清洗引擎（纯函数，零依赖）
+│   │   └── utils.ts
+│   └── server.ts                       # 自定义服务器入口
+├── .env.example
+├── package.json
+└── tsconfig.json
+```
 
-const formSchema = z.object({
-  username: z.string().min(2, '用户名至少 2 个字符'),
-  email: z.string().email('请输入有效的邮箱'),
-});
+### 核心模块说明
 
-export default function MyForm() {
-  const form = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: { username: '', email: '' },
-  });
+#### 清洗引擎 `src/lib/japanese-cleaner.ts`
 
-  const onSubmit = (data: z.infer<typeof formSchema>) => {
-    console.log(data);
-  };
+纯函数设计，零外部依赖，可独立打包。签名：
 
-  return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
-      <Input {...form.register('username')} />
-      <Input {...form.register('email')} />
-      <Button type="submit">提交</Button>
-    </form>
-  );
+```typescript
+cleanJapaneseText(input: string, options: CleanOptions): CleanResult
+```
+
+16 步 Pipeline 执行顺序：
+
+1. Unicode 正规化 (NFKC)
+2. HTML 标签移除
+3. 全角→半角转换（英数字）
+4. 半角片假名→全角
+5. 换行符统一 (CRLF→LF)
+6. 分隔线块删除
+7. 控制字符移除
+8. 引号规范化（状态机）
+9. 括号规范化
+10. 标点规范化
+11. 行首尾空白去除
+12. 非日文括号内容删除（栈式解析）
+13. 长音符号统一
+14. 连续空格合并
+15. 单句成行（两阶段算法）
+16. 空行处理
+
+#### v1 API `src/app/api/v1/clean/route.ts`
+
+专为 Agent / 工作流设计的清洗接口，固定深度清洗模式。
+
+**请求**：`POST /api/v1/clean`
+
+```json
+{
+  "text": "吾輩は猫である。名前はまだ無い。",
+  "source_encoding": "auto"
 }
 ```
 
-### 6. 数据获取
+也支持文件 base64 传入和批量模式，详见 [API 文档](#api-文档)。
 
-**服务端组件（推荐）**
+### API 文档
 
-```tsx
-// src/app/posts/page.tsx
-async function getPosts() {
-  const res = await fetch('https://api.example.com/posts', {
-    cache: 'no-store', // 或 'force-cache'
-  });
-  return res.json();
-}
+#### URL
 
-export default async function PostsPage() {
-  const posts = await getPosts();
+```
+POST /api/v1/clean
+```
 
-  return (
-    <div>
-      {posts.map(post => (
-        <div key={post.id}>{post.title}</div>
-      ))}
-    </div>
-  );
+#### 认证
+
+| 方式 | 格式 |
+|------|------|
+| Header | `Authorization: Bearer <api_key>` |
+| Query | `?api_key=<api_key>` |
+
+未配置 `CLEAN_API_KEY` 环境变量时，鉴权自动关闭。
+
+#### 请求体
+
+**单文本（直接传字符串）**
+
+```json
+{ "text": "清洗対象のテキスト" }
+```
+
+**单文本（文件 base64，自动检测编码）**
+
+```json
+{
+  "file_base64": "5q2j5bi444Gv...",
+  "source_encoding": "auto"
 }
 ```
 
-**客户端组件**
+`source_encoding` 可选值：`auto`（默认）、`utf-8`、`shift_jis`、`euc-jp`
 
-```tsx
-'use client';
+**批量模式**
 
-import { useEffect, useState } from 'react';
-
-export default function ClientComponent() {
-  const [data, setData] = useState(null);
-
-  useEffect(() => {
-    fetch('/api/data')
-      .then(res => res.json())
-      .then(setData);
-  }, []);
-
-  return <div>{JSON.stringify(data)}</div>;
+```json
+{
+  "items": [
+    { "text": "第一段" },
+    { "file_base64": "...", "source_encoding": "shift_jis" }
+  ]
 }
 ```
 
-## 常见开发场景
+最多 100 条。
 
-### 添加新页面
+#### 响应体
 
-1. 在 `src/app/` 下创建文件夹和 `page.tsx`
-2. 使用 shadcn 组件构建 UI
-3. 根据需要添加 `layout.tsx` 和 `loading.tsx`
+**成功**
 
-### 创建业务组件
-
-1. 在 `src/components/` 下创建组件文件（非 UI 组件）
-2. 优先组合使用 `src/components/ui/` 中的基础组件
-3. 使用 TypeScript 定义 Props 类型
-
-### 添加全局状态
-
-推荐使用 React Context 或 Zustand：
-
-```tsx
-// src/lib/store.ts
-import { create } from 'zustand';
-
-interface Store {
-  count: number;
-  increment: () => void;
+```json
+{
+  "success": true,
+  "data": {
+    "cleaned": "吾輩は猫である。\n名前はまだ無い。",
+    "stats": {
+      "originalLength": 16,
+      "cleanedLength": 17,
+      "removedChars": -1,
+      "appliedRules": ["Unicode正规化 (NFKC)", "单句成行"]
+    },
+    "detectedEncoding": "utf-8 (direct)"
+  }
 }
-
-export const useStore = create<Store>((set) => ({
-  count: 0,
-  increment: () => set((state) => ({ count: state.count + 1 })),
-}));
 ```
 
-### 集成数据库
+#### 错误码
 
-推荐使用 Prisma 或 Drizzle ORM，在 `src/lib/db.ts` 中配置。
+| code | 说明 |
+|------|------|
+| `EMPTY_TEXT` | 文本为空 |
+| `MISSING_INPUT` | 未提供 text 或 file_base64 |
+| `INVALID_BASE64` | base64 解码失败 |
+| `EMPTY_ITEMS` | items 数组为空 |
+| `TOO_MANY_ITEMS` | 超过 100 条 |
+| `AUTH_FAILED` | API Key 无效 |
+| `INTERNAL_ERROR` | 服务内部错误 |
 
-## 技术栈
+### Python 调用示例
 
-- **框架**: Next.js 16.1.1 (App Router)
-- **UI 组件**: shadcn/ui (基于 Radix UI)
-- **样式**: Tailwind CSS v4
-- **表单**: React Hook Form + Zod
-- **图标**: Lucide React
-- **字体**: Geist Sans & Geist Mono
-- **包管理器**: pnpm 9+
-- **TypeScript**: 5.x
+```python
+import requests
 
-## 参考文档
+API_URL = "http://localhost:5000/api/v1/clean"
+API_KEY = "your-api-key"
 
-- [Next.js 官方文档](https://nextjs.org/docs)
-- [shadcn/ui 组件文档](https://ui.shadcn.com)
-- [Tailwind CSS 文档](https://tailwindcss.com/docs)
-- [React Hook Form](https://react-hook-form.com)
+def clean_text(raw_text: str) -> str:
+    response = requests.post(
+        API_URL,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {API_KEY}",
+        },
+        json={"text": raw_text},
+        timeout=30,
+    )
+    result = response.json()
+    if result.get("success"):
+        return result["data"]["cleaned"]
+    raise Exception(f"清洗失败: {result.get('error')}")
+```
 
-## 重要提示
+### 技术栈
 
-1. **必须使用 pnpm** 作为包管理器
-2. **优先使用 shadcn/ui 组件** 而不是从零开发基础组件
-3. **遵循 Next.js App Router 规范**，正确区分服务端/客户端组件
-4. **使用 TypeScript** 进行类型安全开发
-5. **使用 `@/` 路径别名** 导入模块（已配置）
+| 层级 | 技术 |
+|------|------|
+| 框架 | Next.js 16 (App Router) |
+| UI | React 19 + shadcn/ui |
+| 样式 | Tailwind CSS 4 |
+| 语言 | TypeScript 5 (strict) |
+| 批量导出 | JSZip |
+| 包管理 | pnpm（禁止 npm/yarn） |
+
+### License
+
+[MIT](./LICENSE)
+
+---
+
+## English
+
+### Overview
+
+A web application for automated Japanese text cleaning. Supports 16 pipeline rules including Unicode normalization, full-width/half-width conversion, quote normalization (state machine), bracket content removal (stack parser), sentence-per-line formatting, and more.
+
+### Features
+
+- **16-step Pipeline Engine**: Pure function with zero dependencies, independently packagable
+- **3 Cleaning Modes**: Deep / Standard / Light presets for different use cases
+- **Batch File Processing**: Drag-and-drop upload, batch clean, JSZip export
+- **Auto Encoding Detection**: UTF-8 / ShiftJIS / EUC-JP with manual override
+- **API Service**: `POST /api/v1/clean` with fixed deep-cleaning mode, Bearer Token auth
+- **Responsive UI**: Desktop dual-panel + mobile single-column layout
+
+### Getting Started
+
+```bash
+git clone https://github.com/<your-username>/japanese-text-cleaner.git
+cd japanese-text-cleaner
+pnpm install
+pnpm dev
+```
+
+### Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `CLEAN_API_KEY` | API authentication key (empty = no auth) | - |
+| `PORT` | Server port | `5000` |
+| `COZE_PROJECT_ENV` | Runtime environment `DEV` / `PROD` | `DEV` |
+
+### Tech Stack
+
+Next.js 16 · React 19 · TypeScript 5 · shadcn/ui · Tailwind CSS 4 · JSZip · pnpm
+
+### License
+
+[MIT](./LICENSE)

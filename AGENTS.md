@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-日语文本清洗工具 — 网页端应用，支持将未清洗的日语 TXT 文本进行自动化清洗，包括 Unicode 正规化、全角半角转换、空白规范化、标点统一等多种清洗规则。
+日语文本清洗工具 — 网页端应用，支持将未清洗的日语 TXT 文本进行自动化清洗，包括 Unicode 正规化、全角半角转换、空白规范化、标点统一等多种清洗规则。同时提供 v1 API 供 Agent / 工作流集成。
 
 ### 版本技术栈
 
@@ -15,22 +15,29 @@
 ## 目录结构
 
 ```
-├── public/                 # 静态资源
-├── scripts/                # 构建与启动脚本
+├── docs/                          # 项目文档
+│   └── skill-japanese-text-cleaner.md   # 通用设计 Skill
+├── public/                        # 静态资源
+├── scripts/                       # 构建与启动脚本
 ├── src/
 │   ├── app/
-│   │   ├── api/clean/      # 清洗 API 路由
-│   │   │   └── route.ts    # POST /api/clean 接口
-│   │   ├── layout.tsx      # 根布局
-│   │   ├── page.tsx        # 主页面（清洗工具 UI）
-│   │   └── globals.css     # 全局样式
-│   ├── components/ui/      # shadcn/ui 组件库
+│   │   ├── api/
+│   │   │   ├── clean/             # 前端清洗 API 路由
+│   │   │   │   └── route.ts       # POST /api/clean 接口
+│   │   │   └── v1/clean/          # Agent 专用 API 路由
+│   │   │       └── route.ts       # POST /api/v1/clean 接口（固定深度清洗）
+│   │   ├── layout.tsx             # 根布局
+│   │   ├── page.tsx               # 主页面（清洗工具 UI）
+│   │   └── globals.css            # 全局样式
+│   ├── components/ui/             # shadcn/ui 组件库
 │   ├── hooks/
 │   │   ├── use-japanese-cleaner.ts  # 清洗逻辑 Hook
 │   │   └── use-mobile.ts
-│   └── lib/
-│       ├── japanese-cleaner.ts  # 核心清洗引擎
-│       └── utils.ts
+│   ├── lib/
+│   │   ├── japanese-cleaner.ts    # 核心清洗引擎
+│   │   └── utils.ts
+│   └── server.ts                  # 自定义服务器入口
+├── .env.example                   # 环境变量示例
 ├── next.config.ts
 ├── package.json
 └── tsconfig.json
@@ -41,22 +48,45 @@
 ### `src/lib/japanese-cleaner.ts` — 清洗引擎
 
 - `cleanJapaneseText(input, options)` → `CleanResult`
-- 支持的清洗规则：Unicode 正规化、全角半角转换、半角片假名→全角、引号/括号/标点规范化、空白与换行规范化、控制字符/零宽字符移除、HTML 标签移除、长音符号统一
+- 纯函数设计，零外部依赖，可独立打包
+- 16 步 Pipeline 执行：Unicode 正规化 → HTML 移除 → 全角半角 → 片假名 → 换行 → 分隔线 → 控制字符 → 引号状态机 → 括号 → 标点 → 行首尾空白 → 括号内容删除 → 长音 → 空格删除 → 单句成行 → 空行处理
 - 引号规范化使用状态机，自动匹配 ASCII `"` 为 `「」` 配对
+- 括号内容删除使用栈式解析，支持嵌套
+- 单句成行使用两阶段算法：Phase 1 合并连接性标点后的换行，Phase 2 在句末标点后断行
+- `・`（U+30FB）归类为连接性标点，不触发断行（避免人名断行）
 
-### `src/app/api/clean/route.ts` — API 路由
+### `src/app/api/clean/route.ts` — 前端 API 路由
 
 - `POST /api/clean` — 接受 `{ text, options? }` 返回 `{ success, data: { cleaned, stats } }`
 - `GET /api/clean` — 返回 API 说明与默认选项
+- 前端页面通过此接口调用清洗引擎
+
+### `src/app/api/v1/clean/route.ts` — Agent 专用 API 路由
+
+- `POST /api/v1/clean` — 固定深度清洗模式，专为 Agent / 工作流设计
+- 三种输入方式：纯文本 `text`、文件 base64 `file_base64`、批量 `items`
+- `file_base64` 模式自动检测编码（UTF-8 / ShiftJIS / EUC-JP），可通过 `source_encoding` 手动指定
+- API Key 鉴权：`Authorization: Bearer <key>` 或 `?api_key=<key>`
+- 未配置 `CLEAN_API_KEY` 环境变量时鉴权自动关闭
+- 批量模式最多 100 条，返回 `results` + `summary`
+- 错误码：EMPTY_TEXT / MISSING_INPUT / INVALID_BASE64 / EMPTY_ITEMS / TOO_MANY_ITEMS / AUTH_FAILED / INTERNAL_ERROR
+- `GET /api/v1/clean` — 返回 API 说明
 
 ### `src/hooks/use-japanese-cleaner.ts` — 前端 Hook
 
 - 封装输入/输出状态、清洗选项、API 调用、文件上传、复制/下载等操作
+- 多文件状态管理：`files: FileEntry[]`、`activeFileIndex`、`pendingFiles`
+- 编码自动检测：先 UTF-8，乱码则回退 ShiftJIS
+- 批量导出：`batchExportDownload`（JSZip 压缩下载）
+- 文件删除：`removeFileEntry` 删除已上传文件
 
 ### `src/app/page.tsx` — 主页面
 
 - 左右分栏布局：左侧输入输出区域，右侧清洗选项面板
-- 功能：文本粘贴、TXT 文件上传（拖放支持）、清洗选项配置（4 个分组共 15 项）、快速预设（标准/深度/轻量）、清洗统计、一键复制/下载
+- 功能：文本粘贴、TXT 文件上传（拖放支持）、清洗选项配置（4 个分组共 15 项）、清洗模式选择（深度/标准/轻量）、清洗统计、一键复制/下载
+- 移动端：操作按钮位于输入区域下方，单列纵向排列
+- 批量导入卡片：拖放 + 文件列表 + 编码选择 + 进度条
+- Textarea 固定高度 + 滚动 + 回顶部按钮
 
 ## 构建与测试命令
 
@@ -64,6 +94,14 @@
 - `pnpm build` — 构建生产版本
 - `pnpm lint` — ESLint 检查
 - `pnpm ts-check` — TypeScript 类型检查
+
+## 环境变量
+
+| 变量 | 说明 | 默认值 |
+|------|------|--------|
+| `CLEAN_API_KEY` | v1 API 鉴权密钥，留空关闭鉴权 | 空 |
+| `PORT` | 服务端口 | `5000` |
+| `COZE_PROJECT_ENV` | 运行环境 `DEV` / `PROD` | `DEV` |
 
 ## 包管理规范
 

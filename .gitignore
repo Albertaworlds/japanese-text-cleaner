@@ -97,4 +97,8 @@ Desktop.ini
 .vercel
 .turbo
 
+# Coze platform
+.coze
+.cozeproj
+.babelrc
 .coze-logs
